@@ -112,6 +112,12 @@ public:
     SDL_Gamepad* m_sdl_gamepad = nullptr;
 
 private:
+#ifdef _WIN32
+    std::optional<u32> last_xinput_result;
+    bool using_legacy_pad{};
+    u64 next_legacy_probe{};
+#endif
+
     // m_state_mutex must be held by the caller.
     void PushStateLocked(u64 timestamp = 0);
     void UpdateOrientationLocked(u64 timestamp);

@@ -28,6 +28,8 @@
 #include <windows.h>
 #include <xinput.h>
 
+#include "input/winmm_pad.h"
+
 typedef DWORD(WINAPI* PFN_XInputGetState)(DWORD dwUserIndex, XINPUT_STATE* pState);
 static PFN_XInputGetState s_pfnXInputGetState = nullptr;
 static bool s_xinput_initialized = false;
@@ -167,14 +169,32 @@ void GameController::PollDirectHardware() {
     bool is_touchpad = false;
 
 #ifdef _WIN32
-    if (s_pfnXInputGetState) {
-        int xslot = (user_id >= 1000 && user_id < 1004) ? (user_id - 1000) : 0;
-        XINPUT_STATE xstate;
-        DWORD ret = s_pfnXInputGetState(xslot, &xstate);
-        if (ret != ERROR_SUCCESS && xslot != 0) {
+    {
+        const int xslot = (user_id >= 1000 && user_id < 1004) ? (user_id - 1000) : 0;
+        XINPUT_STATE xstate{};
+        DWORD ret = s_pfnXInputGetState ? s_pfnXInputGetState(xslot, &xstate)
+                                        : ERROR_DEVICE_NOT_CONNECTED;
+        if (s_pfnXInputGetState && ret != ERROR_SUCCESS && xslot != 0) {
             ret = s_pfnXInputGetState(0, &xstate);
         }
-        if (ret == ERROR_SUCCESS) {
+        if (last_xinput_result != ret) {
+            LOG_INFO(Input, "XInput slot {} returned {}", xslot, ret);
+            last_xinput_result = ret;
+        }
+        bool legacy = false;
+        if (ret != ERROR_SUCCESS && !m_sdl_gamepad && xslot == 0) {
+            const auto now = SDL_GetTicks();
+            if (using_legacy_pad || now >= next_legacy_probe) {
+                legacy = ReadLegacyPad(xstate.Gamepad, using_legacy_pad);
+                next_legacy_probe = now + 500;
+            }
+        }
+        if (legacy != using_legacy_pad) {
+            LOG_INFO(Input, "WinMM gamepad fallback: {}", legacy ? "active" : "inactive");
+            using_legacy_pad = legacy;
+            have_input = true;
+        }
+        if (ret == ERROR_SUCCESS || legacy) {
             have_input = true;
             const WORD w = xstate.Gamepad.wButtons;
             if (w & XINPUT_GAMEPAD_DPAD_UP) buttons |= std::to_underlying(OrbisPadButtonDataOffset::Up);

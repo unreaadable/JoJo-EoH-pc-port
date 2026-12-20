@@ -1426,7 +1426,8 @@ elseif (${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
 endif()
 
 if (WIN32)
-    target_link_libraries(shadps4 PRIVATE mincore wepoll wbemuuid)
+    target_sources(shadps4 PRIVATE src/input/winmm_pad.cpp src/input/winmm_pad.h)
+    target_link_libraries(shadps4 PRIVATE mincore wepoll wbemuuid winmm)
     target_include_directories(shadps4 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/steamworks/public")
     target_link_libraries(shadps4 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/steamworks/steam_api64.lib")
     add_custom_command(TARGET shadps4 POST_BUILD
