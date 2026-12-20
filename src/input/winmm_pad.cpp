@@ -60,8 +60,8 @@ bool ReadLegacyPad(XINPUT_GAMEPAD& pad, bool connected) {
     }
     pad.sThumbLX = static_cast<SHORT>(static_cast<int>(state.dwXpos) - 32768);
     pad.sThumbLY = static_cast<SHORT>(32767 - static_cast<int>(state.dwYpos));
-    pad.sThumbRX = static_cast<SHORT>(static_cast<int>(state.dwRpos) - 32768);
-    pad.sThumbRY = static_cast<SHORT>(32767 - static_cast<int>(state.dwUpos));
+    pad.sThumbRX = static_cast<SHORT>(static_cast<int>(state.dwUpos) - 32768);
+    pad.sThumbRY = static_cast<SHORT>(32767 - static_cast<int>(state.dwRpos));
     // The legacy Xbox driver reports both triggers on a single centered axis.
     const int z = static_cast<int>(state.dwZpos) - 32768;
     pad.bLeftTrigger = static_cast<BYTE>(std::max(z, 0) * 255 / 32767);
