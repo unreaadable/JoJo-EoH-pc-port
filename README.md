@@ -18,7 +18,7 @@ Report issues at [the fork's issue tracker](https://github.com/unreaadable/JoJo-
 
 ## Building
 
-Use CMake 3.24 or newer, Ninja and a C++23 compiler. Check out the repository with recursive submodules. Supply the Steamworks SDK headers and runtime in `third_party/steamworks/` as expected by CMake. Windows also needs the Steamworks import library. The SDK and game data are not included. Disable the updater and Discord RPC with `-DENABLE_UPDATER=OFF -DENABLE_DISCORD_RPC=OFF` for community builds.
+Use CMake 3.24 or newer, Ninja and a C++23 compiler. Check out the repository with recursive submodules. Supply the Steamworks SDK headers and runtime in `third_party/steamworks/` as expected by CMake. Windows also needs the Steamworks import library. The SDK and game data are not included. For LLVM-MinGW, run `python scripts/prepare-llvm-mingw.py` after initializing submodules to apply the included compiler compatibility patches. Disable the updater and Discord RPC with `-DENABLE_UPDATER=OFF -DENABLE_DISCORD_RPC=OFF` for community builds.
 
 For a Windows x64 ZIP, use `python scripts/package-community.py --executable build/shadps4.exe --runtime-dir path/to/runtime --version 0.3.0`. The runtime directory must contain `libc++.dll`, `libunwind.dll`, `libwinpthread-1.dll` and `steam_api64.dll`. The archive includes the RecompLauncher profile at its root and excludes game files. The Linux workflow builds and packages a portable AppImage and tarball.
 
