@@ -10,6 +10,7 @@
 #include "core/user_settings.h"
 #include "imgui/renderer/imgui_core.h"
 #include "input/controller.h"
+#include "input/pad_bindings.h"
 #include "pad.h"
 #include <SDL3/SDL_timer.h>
 #include "core/libraries/kernel/time.h"
@@ -375,6 +376,7 @@ int PS4_SYSV_ABI scePadOutputReport() {
 int ProcessStates(OrbisPadData* pData, const Input::State* states, s32 num) {
     const bool gamepad_input_intercepted = ImGui::Core::IsGamepadInputCaptured();
     for (int i = 0; i < num; i++) {
+        const auto state = Input::ApplyPadBindings(states[i]);
         pData[i] = {};
         if (gamepad_input_intercepted) {
             pData[i].buttons = OrbisPadButtonDataOffset::Intercepted;
@@ -382,47 +384,47 @@ int ProcessStates(OrbisPadData* pData, const Input::State* states, s32 num) {
             pData[i].rightStick = {128, 128};
             pData[i].orientation = {0.0f, 0.0f, 0.0f, 1.0f};
             pData[i].connected = true;
-            pData[i].timestamp = states[i].time;
-            pData[i].connectedCount = states[i].connected_count ? states[i].connected_count : 1;
+            pData[i].timestamp = state.time;
+            pData[i].connectedCount = state.connected_count ? state.connected_count : 1;
             pData[i].deviceUniqueDataLen = 0;
             continue;
         }
 
-        pData[i].buttons = states[i].buttonsState;
-        pData[i].leftStick.x = states[i].axes[static_cast<int>(Input::Axis::LeftX)];
-        pData[i].leftStick.y = states[i].axes[static_cast<int>(Input::Axis::LeftY)];
-        pData[i].rightStick.x = states[i].axes[static_cast<int>(Input::Axis::RightX)];
-        pData[i].rightStick.y = states[i].axes[static_cast<int>(Input::Axis::RightY)];
-        pData[i].analogButtons.l2 = states[i].axes[static_cast<int>(Input::Axis::TriggerLeft)];
-        pData[i].analogButtons.r2 = states[i].axes[static_cast<int>(Input::Axis::TriggerRight)];
-        pData[i].acceleration.x = states[i].acceleration.x * 0.098;
-        pData[i].acceleration.y = states[i].acceleration.y * 0.098;
-        pData[i].acceleration.z = states[i].acceleration.z * 0.098;
-        pData[i].angularVelocity.x = states[i].angularVelocity.x;
-        pData[i].angularVelocity.y = states[i].angularVelocity.y;
-        pData[i].angularVelocity.z = states[i].angularVelocity.z;
-        pData[i].orientation = states[i].orientation;
+        pData[i].buttons = state.buttonsState;
+        pData[i].leftStick.x = state.axes[static_cast<int>(Input::Axis::LeftX)];
+        pData[i].leftStick.y = state.axes[static_cast<int>(Input::Axis::LeftY)];
+        pData[i].rightStick.x = state.axes[static_cast<int>(Input::Axis::RightX)];
+        pData[i].rightStick.y = state.axes[static_cast<int>(Input::Axis::RightY)];
+        pData[i].analogButtons.l2 = state.axes[static_cast<int>(Input::Axis::TriggerLeft)];
+        pData[i].analogButtons.r2 = state.axes[static_cast<int>(Input::Axis::TriggerRight)];
+        pData[i].acceleration.x = state.acceleration.x * 0.098;
+        pData[i].acceleration.y = state.acceleration.y * 0.098;
+        pData[i].acceleration.z = state.acceleration.z * 0.098;
+        pData[i].angularVelocity.x = state.angularVelocity.x;
+        pData[i].angularVelocity.y = state.angularVelocity.y;
+        pData[i].angularVelocity.z = state.angularVelocity.z;
+        pData[i].orientation = state.orientation;
         pData[i].touchData.touchNum =
-            (states[i].touchpad[0].state ? 1 : 0) + (states[i].touchpad[1].state ? 1 : 0);
+            (state.touchpad[0].state ? 1 : 0) + (state.touchpad[1].state ? 1 : 0);
 
-        if (!states[i].touchpad[0].state && states[i].touchpad[1].state) {
-            pData[i].touchData.touch[0].x = states[i].touchpad[1].x;
-            pData[i].touchData.touch[0].y = states[i].touchpad[1].y;
-            pData[i].touchData.touch[0].id = states[i].touchpad[1].ID;
+        if (!state.touchpad[0].state && state.touchpad[1].state) {
+            pData[i].touchData.touch[0].x = state.touchpad[1].x;
+            pData[i].touchData.touch[0].y = state.touchpad[1].y;
+            pData[i].touchData.touch[0].id = state.touchpad[1].ID;
         } else {
-            pData[i].touchData.touch[0].x = states[i].touchpad[0].x;
-            pData[i].touchData.touch[0].y = states[i].touchpad[0].y;
-            pData[i].touchData.touch[0].id = states[i].touchpad[0].ID;
-            pData[i].touchData.touch[1].x = states[i].touchpad[1].x;
-            pData[i].touchData.touch[1].y = states[i].touchpad[1].y;
-            pData[i].touchData.touch[1].id = states[i].touchpad[1].ID;
+            pData[i].touchData.touch[0].x = state.touchpad[0].x;
+            pData[i].touchData.touch[0].y = state.touchpad[0].y;
+            pData[i].touchData.touch[0].id = state.touchpad[0].ID;
+            pData[i].touchData.touch[1].x = state.touchpad[1].x;
+            pData[i].touchData.touch[1].y = state.touchpad[1].y;
+            pData[i].touchData.touch[1].id = state.touchpad[1].ID;
         }
         if (Common::ElfInfo::Instance().FirmwareVer() > Common::ElfInfo::FW_350) {
-            pData[i].touchData.time_since_touch_held_down = states[i].touch_time_since_held_down;
+            pData[i].touchData.time_since_touch_held_down = state.touch_time_since_held_down;
         }
         pData[i].connected = true;
-        pData[i].timestamp = states[i].time;
-        pData[i].connectedCount = states[i].connected_count ? states[i].connected_count : 1;
+        pData[i].timestamp = state.time;
+        pData[i].connectedCount = state.connected_count ? state.connected_count : 1;
         pData[i].deviceUniqueDataLen = 0;
     }
 

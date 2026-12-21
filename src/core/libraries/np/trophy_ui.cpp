@@ -16,6 +16,7 @@
 
 #include "common/logging/formatter.h"
 #include "common/path_util.h"
+#include "common/recomp_achievements.h"
 #include "core/emulator_settings.h"
 #include "core/libraries/np/trophy_ui.h"
 
@@ -379,6 +380,7 @@ void TrophyUI::PlayWav(std::vector<unsigned char> wavData) {
 
 void AddTrophyToQueue(const std::filesystem::path& trophyIconPath, const std::string& trophyName,
                       const std::string_view& rarity) {
+    if (RecompAchievements::QuietToasts()) return;
     std::lock_guard<std::mutex> lock(queueMtx);
 
     if (EmulatorSettings.IsTrophyPopupDisabled()) {

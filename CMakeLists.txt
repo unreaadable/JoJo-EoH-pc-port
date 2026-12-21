@@ -1353,6 +1353,11 @@ add_executable(shadps4
     src/sdl_window.cpp
 )
 
+add_subdirectory(third_party/recomp-achievements/sdk)
+target_sources(shadps4 PRIVATE src/common/recomp_achievements.cpp src/common/recomp_achievements.h)
+target_sources(shadps4 PRIVATE src/input/pad_bindings.cpp src/input/pad_bindings.h)
+target_link_libraries(shadps4 PRIVATE rl_achievements)
+
 create_target_directory_groups(shadps4)
 
 target_link_libraries(shadps4 PRIVATE spdlog::spdlog)
@@ -1381,6 +1386,13 @@ endif()
 
 if (${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
     target_link_libraries(shadps4 PRIVATE uuid)
+    target_include_directories(shadps4 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/steamworks/public")
+    target_link_libraries(shadps4 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/steamworks/libsteam_api.so")
+    set_property(TARGET shadps4 APPEND PROPERTY BUILD_RPATH "$ORIGIN")
+    add_custom_command(TARGET shadps4 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/steamworks/libsteam_api.so"
+        $<TARGET_FILE_DIR:shadps4>)
 endif()
 
 if (APPLE)

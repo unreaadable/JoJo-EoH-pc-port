@@ -24,6 +24,7 @@
 #include "common/logging/log.h"
 #include "common/memory_patcher.h"
 #include "common/path_util.h"
+#include "common/recomp_achievements.h"
 #include "core/debugger.h"
 #include "core/emulator_settings.h"
 #include "core/emulator_state.h"
@@ -217,20 +218,20 @@ int main(int argc, char* argv[]) {
         }
     }
 
-#ifdef _WIN32
     JoJoLauncher::offline = JoJoLauncher::offline || !SteamAPI_IsSteamRunning();
     if (!JoJoLauncher::offline && !addGameFolder && !setAddonFolder) {
         if (!recomp_launcher && !std::filesystem::exists("steam_appid.txt")) {
             std::ofstream("steam_appid.txt") << "480\n";
         }
+#ifdef _WIN32
         Input::pad_bridge.Start();
+#endif
         SDL_InitSubSystem(SDL_INIT_GAMEPAD);
         if (!SteamAPI_Init()) {
             LOG_WARNING(Input, "Steam unavailable; starting offline");
             JoJoLauncher::offline = true;
         }
     }
-#endif
     EmulatorSettings.SetConnectedToNetwork(!JoJoLauncher::offline);
 
     if (bigPicture) {
@@ -364,6 +365,7 @@ int main(int argc, char* argv[]) {
     emulator->executableName = argv[0];
     emulator->waitForDebuggerBeforeRun = waitForDebugger;
     emulator->Run(ebootPath, gameArgs, overrideRoot, mounts, env_vars, append_log);
+    RecompAchievements::Shutdown();
 
     return 0;
 }

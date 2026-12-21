@@ -11,6 +11,7 @@
 #include "common/elf_info.h"
 #include "common/logging/log.h"
 #include "common/path_util.h"
+#include "common/recomp_achievements.h"
 #include "core/emulator_state.h"
 #include "core/file_format/psf.h"
 #include "memory_patcher.h"
@@ -338,6 +339,7 @@ void PatchMemory(const patchInfo& patch) {
         uintptr_t patchAddress = baseAddress + patch.maskOffset;
 
         // Fills the original region (jumpSize bytes) with NOPs
+        RecompAchievements::MarkCasual();
         std::vector<u8> nopBytes(jumpSize, 0x90);
         std::memcpy(reinterpret_cast<void*>(patchAddress), nopBytes.data(), nopBytes.size());
 
@@ -411,6 +413,7 @@ void PatchMemory(const patchInfo& patch) {
         std::reverse(bytePatch.begin(), bytePatch.end());
     }
 
+    if (!bytePatch.empty()) RecompAchievements::MarkCasual();
     std::memcpy(cheatAddress, bytePatch.data(), bytePatch.size());
 
     LOG_INFO(Loader, "Applied patch: {}, Offset: {:#x}, Value: {}", patch.modNameStr,

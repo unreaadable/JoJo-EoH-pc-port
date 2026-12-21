@@ -9,6 +9,7 @@
 #include <pugixml.hpp>
 #include "common/elf_info.h"
 #include "common/logging/log.h"
+#include "common/recomp_achievements.h"
 #include "common/path_util.h"
 #include "common/slot_vector.h"
 #include "core/emulator_settings.h"
@@ -77,13 +78,13 @@ static std::filesystem::path GetTrophyXmlPath(const std::filesystem::path& xml_d
     return xml_dir / "TROP.XML";
 }
 
-static void ApplyUnlockToXmlFile(const std::filesystem::path& xml_path, OrbisNpTrophyId trophyId,
+static bool ApplyUnlockToXmlFile(const std::filesystem::path& xml_path, OrbisNpTrophyId trophyId,
                                  u64 trophyTimestamp, bool unlock_platinum,
                                  OrbisNpTrophyId platinumId, u64 platinumTimestamp) {
     pugi::xml_document doc;
     if (!doc.load_file(xml_path.native().c_str())) {
         LOG_WARNING(Lib_NpTrophy, "ApplyUnlock: failed to load {}", xml_path.string());
-        return;
+        return false;
     }
 
     auto trophyconf = doc.child("trophyconf");
@@ -114,7 +115,7 @@ static void ApplyUnlockToXmlFile(const std::filesystem::path& xml_path, OrbisNpT
         }
     }
 
-    doc.save_file(xml_path.native().c_str());
+    return doc.save_file(xml_path.native().c_str());
 }
 
 // Reads every unlocked trophy out of a user's save XML as (id, timestamp) pairs.
@@ -1037,6 +1038,8 @@ int PS4_SYSV_ABI sceNpTrophyRegisterContext(OrbisNpTrophyContext context,
     ctx.registered = true;
     LOG_INFO(Lib_NpTrophy, "Context {} registered", context);
     CheckAndUnlockPlatinum(ctx);
+    RecompAchievements::RegisterTrophies(std::to_string(ctx.service_label), ctx.user_id,
+                                         ctx.trophy_xml_path, ReadUnlockedTrophies(ctx.xml_save_file));
 
     // Sync with shadNet
     {
@@ -1231,8 +1234,15 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
         plat_popup_thread.detach();
     }
 
-    ApplyUnlockToXmlFile(ctx.xml_save_file, trophyId, trophy_timestamp, unlock_platinum,
-                         platinum_id, platinum_timestamp);
+    if (!ApplyUnlockToXmlFile(ctx.xml_save_file, trophyId, trophy_timestamp, unlock_platinum,
+                              platinum_id, platinum_timestamp)) {
+        LOG_ERROR(Lib_NpTrophy, "Failed to save trophy {}", trophyId);
+        return ORBIS_OK;
+    }
+    RecompAchievements::Unlock(std::to_string(ctx.service_label), ctx.user_id, trophyId);
+    if (unlock_platinum) {
+        RecompAchievements::Unlock(std::to_string(ctx.service_label), ctx.user_id, platinum_id);
+    }
     LOG_INFO(Lib_NpTrophy, "Trophy {} successfully saved.", trophyId);
     auto& np = NpHandler::GetInstance();
     np.ReportTrophyUnlock(ctx.user_id, ctx.service_label, trophyId, trophy_timestamp);

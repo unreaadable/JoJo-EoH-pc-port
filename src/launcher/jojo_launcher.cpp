@@ -209,6 +209,55 @@ static void SaveConfig(const Config& cfg) {
     }
 }
 
+static json LoadPadConfig() {
+    const auto path = Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "pad_bindings.json";
+    std::ifstream file(path);
+    if (!file) return json::object();
+    auto config = json::parse(file, nullptr, false);
+    return config.is_object() ? config : json::object();
+}
+
+static void ShowPadConfig(json& config) {
+    static constexpr const char* keys[] = {"cross", "circle", "square", "triangle", "l1", "r1",
+        "l2", "r2", "l3", "r3", "options", "touchpad", "up", "down", "left", "right"};
+    static constexpr const char* labels[] = {"Cross", "Circle", "Square", "Triangle", "L1", "R1",
+        "L2", "R2", "L3", "R3", "Options", "Touchpad", "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right"};
+    static constexpr const char* sticks[] = {"swap", "invert_left_x", "invert_left_y", "invert_right_x", "invert_right_y"};
+    static constexpr const char* stick_labels[] = {"Swap sticks", "Invert left stick horizontally",
+        "Invert left stick vertically", "Invert right stick horizontally", "Invert right stick vertically"};
+    bool changed = false;
+    for (int i = 0; i < 16; ++i) {
+        int selected = i;
+        const auto& buttons = config["buttons"];
+        if (buttons.is_object() && buttons.contains(keys[i]) && buttons[keys[i]].is_string()) {
+            const auto name = buttons[keys[i]].get<std::string>();
+            for (int j = 0; j < 16; ++j) if (name == labels[j]) selected = j;
+        }
+        if (ImGui::Combo(labels[i], &selected, labels, 16)) {
+            config["buttons"][keys[i]] = labels[selected];
+            changed = true;
+        }
+    }
+    for (int i = 0; i < 5; ++i) {
+        const auto& values = config["sticks"];
+        bool value = values.is_object() && values.contains(sticks[i]) &&
+                     values[sticks[i]].is_boolean() && values[sticks[i]].get<bool>();
+        if (ImGui::Checkbox(stick_labels[i], &value)) {
+            config["sticks"][sticks[i]] = value;
+            changed = true;
+        }
+    }
+    if (ImGui::Button("Reset gamepad layout")) {
+        config = json::object();
+        changed = true;
+    }
+    if (changed) {
+        const auto path = Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "pad_bindings.json";
+        std::ofstream file(path);
+        if (file) file << config.dump(2);
+    }
+}
+
 static void SaveInputConfigFile(const Config& cfg) {
     const auto input_dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "input_config";
     std::error_code ec;
@@ -621,6 +670,7 @@ LaunchResult Run(int argc, char* argv[]) {
     LaunchResult result{};
     Config cfg;
     LoadConfig(cfg);
+    auto pad_config = LoadPadConfig();
     bool steam_running = SteamAPI_IsSteamRunning();
     Uint64 refresh_steam = 0;
 
@@ -977,6 +1027,12 @@ LaunchResult Run(int argc, char* argv[]) {
             ImGui::Spacing();
             ImGui::Separator();
             ImGui::Spacing();
+
+            if (ImGui::CollapsingHeader("Gamepad layout")) {
+                ShowPadConfig(pad_config);
+                ImGui::Spacing();
+                ImGui::Separator();
+            }
 
             ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "INTERACTIVE KEYBOARD & MOUSE REMAPPER");
             ImGui::TextDisabled("Click any binding to rebind it. Press any keyboard key to assign.");

@@ -15,6 +15,7 @@
 #include "common/enum.h"
 #include "common/logging/log.h"
 #include "common/path_util.h"
+#include "common/recomp_achievements.h"
 #include "common/scope_exit.h"
 #include "common/string_util.h"
 #include "core/emulator_settings.h"
@@ -505,6 +506,7 @@ static Error saveDataMount(const OrbisSaveDataMount2* mount_info,
     }
 
     g_mount_slots[slot_num].emplace(std::move(save_instance));
+    if (!to_be_created) RecompAchievements::SaveLoaded();
 
     return Error::OK;
 }
