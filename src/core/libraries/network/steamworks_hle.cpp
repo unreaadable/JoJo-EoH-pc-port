@@ -142,13 +142,13 @@ bool SteamworksHLE::CreateLobby(int maxMembers, bool openInviteOverlay) {
 
 void SteamworksHLE::SetLobbyData(const std::string& key, const std::string& value) {
     if (m_initialized && m_currentLobbyId != 0 && SteamMatchmaking()) {
-        SteamMatchmaking()->SetLobbyData(CSteamID(m_currentLobbyId), key.c_str(), value.c_str());
+        SteamMatchmaking()->SetLobbyData(CSteamID(static_cast<uint64>(m_currentLobbyId)), key.c_str(), value.c_str());
     }
 }
 
 std::string SteamworksHLE::GetLobbyData(const std::string& key) {
     if (m_initialized && m_currentLobbyId != 0 && SteamMatchmaking()) {
-        const char* val = SteamMatchmaking()->GetLobbyData(CSteamID(m_currentLobbyId), key.c_str());
+        const char* val = SteamMatchmaking()->GetLobbyData(CSteamID(static_cast<uint64>(m_currentLobbyId)), key.c_str());
         return val ? std::string(val) : std::string{};
     }
     return {};
@@ -169,7 +169,7 @@ bool SteamworksHLE::JoinLobby(uint64_t steamIdLobby) {
         return false;
     }
     LOG_INFO(Lib_NpMatching2, "Joining Steam lobby {}...", steamIdLobby);
-    SteamAPICall_t hCall = SteamMatchmaking()->JoinLobby(CSteamID(steamIdLobby));
+    SteamAPICall_t hCall = SteamMatchmaking()->JoinLobby(CSteamID(static_cast<uint64>(steamIdLobby)));
     m_lobbyEnterCallResult.Set(hCall, this, &SteamworksHLE::OnLobbyEntered);
     return true;
 }
@@ -177,7 +177,7 @@ bool SteamworksHLE::JoinLobby(uint64_t steamIdLobby) {
 void SteamworksHLE::LeaveLobby() {
     if (m_initialized && m_currentLobbyId != 0 && SteamMatchmaking()) {
         LOG_INFO(Lib_NpMatching2, "Leaving Steam lobby {}", m_currentLobbyId);
-        SteamMatchmaking()->LeaveLobby(CSteamID(m_currentLobbyId));
+        SteamMatchmaking()->LeaveLobby(CSteamID(static_cast<uint64>(m_currentLobbyId)));
         m_currentLobbyId = 0;
     }
 }
@@ -188,7 +188,7 @@ void SteamworksHLE::OpenInviteOverlay() {
     }
     if (m_currentLobbyId != 0) {
         LOG_INFO(Lib_NpMatching2, "Activating Steam Game Overlay Invite Dialog for lobby={}", m_currentLobbyId);
-        SteamFriends()->ActivateGameOverlayInviteDialog(CSteamID(m_currentLobbyId));
+        SteamFriends()->ActivateGameOverlayInviteDialog(CSteamID(static_cast<uint64>(m_currentLobbyId)));
     } else {
         SteamFriends()->ActivateGameOverlay("Friends");
     }
@@ -327,9 +327,9 @@ void SteamworksHLE::OnLobbyCreated(LobbyCreated_t* pResult, bool bIOFailure) {
     m_currentLobbyId = pResult->m_ulSteamIDLobby;
     LOG_INFO(Lib_NpMatching2, "Steam lobby created! lobbyId={}", m_currentLobbyId);
 
-    SteamMatchmaking()->SetLobbyData(CSteamID(m_currentLobbyId), "game", "JoJo_EoH");
-    SteamMatchmaking()->SetLobbyData(CSteamID(m_currentLobbyId), "title", "Eyes of Heaven");
-    SteamMatchmaking()->SetLobbyData(CSteamID(m_currentLobbyId), "host", GetMyPersonaName().c_str());
+    SteamMatchmaking()->SetLobbyData(CSteamID(static_cast<uint64>(m_currentLobbyId)), "game", "JoJo_EoH");
+    SteamMatchmaking()->SetLobbyData(CSteamID(static_cast<uint64>(m_currentLobbyId)), "title", "Eyes of Heaven");
+    SteamMatchmaking()->SetLobbyData(CSteamID(static_cast<uint64>(m_currentLobbyId)), "host", GetMyPersonaName().c_str());
 
     if (m_openOverlayOnCreate) {
         m_openOverlayOnCreate = false;

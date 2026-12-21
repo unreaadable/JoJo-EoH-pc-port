@@ -11,6 +11,10 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,7 +22,13 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build cmake gcc-14 g++-14 mold libusb-1.0-0-dev uuid-dev libssl-dev libx11-dev libxext-dev libwayland-dev libdecor-0-dev libxkbcommon-dev libglfw3-dev libgles2-mesa-dev libasound2-dev libpulse-dev libopenal-dev libudev-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev
+          sudo apt-get install -y ninja-build cmake ccache gcc-14 g++-14 mold libusb-1.0-0-dev uuid-dev libssl-dev libx11-dev libxext-dev libwayland-dev libdecor-0-dev libxkbcommon-dev libglfw3-dev libgles2-mesa-dev libasound2-dev libpulse-dev libopenal-dev libudev-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: .ccache
+          key: linux-gcc14-${{ github.sha }}
+          restore-keys: linux-gcc14-
       - name: Supply Steamworks headers and Linux runtime
         run: |
           git init "$RUNNER_TEMP/valve-sdk"
@@ -32,7 +42,8 @@ jobs:
           cp "$RUNNER_TEMP/valve-sdk/src/lib/public/linux64/libsteam_api.so" third_party/steamworks/
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=mold -DENABLE_DISCORD_RPC=OFF -DENABLE_UPDATER=OFF
+          ccache --max-size=1G
+          cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=mold -DENABLE_DISCORD_RPC=OFF -DENABLE_UPDATER=OFF
           cmake --build build --target shadps4 --parallel 3
           build/shadps4 --help
       - name: Package portable builds
@@ -55,3 +66,8 @@ jobs:
         with:
           name: jojo-community-linux
           path: release/*
+      - uses: actions/cache/save@v4
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: linux-gcc14-${{ github.sha }}
