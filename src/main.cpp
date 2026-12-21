@@ -32,6 +32,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include "input/pad_bridge.h"
 #elif defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
@@ -39,6 +40,7 @@
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
+    Input::pad_bridge.Start();
 
     // Auto-generate steam_appid.txt if missing
     if (!std::filesystem::exists("steam_appid.txt")) {

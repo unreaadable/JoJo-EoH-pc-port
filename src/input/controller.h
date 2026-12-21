@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <utility>
@@ -115,6 +116,7 @@ private:
 #ifdef _WIN32
     std::optional<u32> last_xinput_result;
     bool using_legacy_pad{};
+    bool using_pad_bridge{};
     u64 next_legacy_probe{};
 #endif
 

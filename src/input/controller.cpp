@@ -29,6 +29,7 @@
 #include <xinput.h>
 
 #include "input/winmm_pad.h"
+#include "input/pad_bridge.h"
 
 typedef DWORD(WINAPI* PFN_XInputGetState)(DWORD dwUserIndex, XINPUT_STATE* pState);
 static PFN_XInputGetState s_pfnXInputGetState = nullptr;
@@ -181,8 +182,15 @@ void GameController::PollDirectHardware() {
             LOG_INFO(Input, "XInput slot {} returned {}", xslot, ret);
             last_xinput_result = ret;
         }
+        const bool need_pad = ret != ERROR_SUCCESS && !m_sdl_gamepad && xslot == 0;
+        const bool bridged = need_pad && pad_bridge.Read(xstate.Gamepad);
+        if (bridged != using_pad_bridge) {
+            LOG_INFO(Input, "External XInput reader: {}", bridged ? "active" : "inactive");
+            using_pad_bridge = bridged;
+            have_input = true;
+        }
         bool legacy = false;
-        if (ret != ERROR_SUCCESS && !m_sdl_gamepad && xslot == 0) {
+        if (need_pad && !bridged) {
             const auto now = SDL_GetTicks();
             if (using_legacy_pad || now >= next_legacy_probe) {
                 legacy = ReadLegacyPad(xstate.Gamepad, using_legacy_pad);
@@ -194,7 +202,7 @@ void GameController::PollDirectHardware() {
             using_legacy_pad = legacy;
             have_input = true;
         }
-        if (ret == ERROR_SUCCESS || legacy) {
+        if (ret == ERROR_SUCCESS || legacy || bridged) {
             have_input = true;
             const WORD w = xstate.Gamepad.wButtons;
             if (w & XINPUT_GAMEPAD_DPAD_UP) buttons |= std::to_underlying(OrbisPadButtonDataOffset::Up);
