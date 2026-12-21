@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.1
+
+- Added portable Linux packaging and fixed Linux compilation of Steamworks and HTTP integration.
+- Made the HTTP header comparison portable on Windows as well.
+- Linux gameplay still requires hardware verification.
+
+## 0.3.0
+
 - Added Recomp Achievements integration for native trophies, including existing unlocks and save-load reporting.
 - Added gamepad button layouts, stick swapping and inversion in the standalone and RecompLauncher settings.
 - Added a Linux build and portable packaging workflow.
