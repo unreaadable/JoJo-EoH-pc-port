@@ -1,0 +1,57 @@
+name: Community Linux build
+
+on:
+  push:
+    branches: [main, fix/windows-gamepad-fallback]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake gcc-14 g++-14 mold libusb-1.0-0-dev uuid-dev libssl-dev libx11-dev libxext-dev libwayland-dev libdecor-0-dev libxkbcommon-dev libglfw3-dev libgles2-mesa-dev libasound2-dev libpulse-dev libopenal-dev libudev-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev
+      - name: Supply Steamworks headers and Linux runtime
+        run: |
+          git init "$RUNNER_TEMP/valve-sdk"
+          git -C "$RUNNER_TEMP/valve-sdk" remote add origin https://github.com/ValveSoftware/source-sdk-2013.git
+          git -C "$RUNNER_TEMP/valve-sdk" sparse-checkout init --no-cone
+          git -C "$RUNNER_TEMP/valve-sdk" sparse-checkout set --no-cone '/src/public/steam/' '/src/lib/public/linux64/libsteam_api.so'
+          git -C "$RUNNER_TEMP/valve-sdk" fetch --depth 1 origin 20709ee115380dea9bdab5da70243262d25ae1dd
+          git -C "$RUNNER_TEMP/valve-sdk" checkout FETCH_HEAD
+          mkdir -p third_party/steamworks/public
+          cp -R "$RUNNER_TEMP/valve-sdk/src/public/steam" third_party/steamworks/public/
+          cp "$RUNNER_TEMP/valve-sdk/src/lib/public/linux64/libsteam_api.so" third_party/steamworks/
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=mold -DENABLE_DISCORD_RPC=OFF -DENABLE_UPDATER=OFF
+          cmake --build build --target shadps4 --parallel 3
+          build/shadps4 --help
+      - name: Package portable builds
+        run: |
+          curl --fail --location --retry 4 -o linuxdeploy.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy.AppImage
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          ./linuxdeploy.AppImage --appdir AppDir -e "$PWD/build/shadps4" -l "$PWD/build/libsteam_api.so" -d "$PWD/src/dist/jojo-eoh.desktop" -i "$PWD/src/dist/net.shadps4.shadPS4.png"
+          cp recomplauncher.json steam_appid.txt LICENSE CHANGELOG.md AppDir/
+          cp steam_appid.txt AppDir/usr/bin/
+          cp -R LICENSES AppDir/
+          env -u APPIMAGE AppDir/AppRun --help
+          mkdir -p release
+          tar -czf release/JoJo-EoH-Community-0.3.0-Linux-x64.tar.gz -C AppDir .
+          ./linuxdeploy.AppImage --appdir AppDir --output appimage
+          image=$(find . -maxdepth 1 -type f -name '*.AppImage' ! -name linuxdeploy.AppImage -print -quit)
+          test -n "$image"
+          mv "$image" release/JoJo-EoH-Community-0.3.0-Linux-x64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jojo-community-linux
+          path: release/*

@@ -2,25 +2,25 @@
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-This community fork continues maintenance of Huboui's JoJo EoH PC port. It focuses on controller compatibility, simpler startup and reproducible Windows releases. Original project credits and license are retained below.
+This community fork maintains Huboui's JoJo EoH PC port. It focuses on controller compatibility, portable releases and RecompLauncher support. Original project credits and license are retained below.
 
 ## Community release
 
-Download the Windows x64 ZIP from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract it to a writable folder. Add your own legally obtained, decrypted game files to `game_data/CUSA04909/`, with `eboot.bin`, `sce_sys/`, `sce_module/` and the game data directly inside. Run `JoJo EoH.exe`.
+Download the Windows x64 ZIP or the Linux portable build from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract the archive to a writable folder. Supply your own legally obtained, decrypted CUSA04909 game files with `eboot.bin` and `sce_sys/` directly inside the game folder. Game files are not included.
 
-The launcher defaults to Auto. With Steam running it enables Steamworks and starts a background instance of the same executable for controller input. Without Steam it starts offline. Select Offline in the launcher to play locally while Steam is open. The choice is saved.
+For RecompLauncher, select that folder in Easy Setup. The game starts directly and uses the launcher's managed data directory. Standalone Windows startup uses `JoJo EoH.exe`. On Linux, run `AppRun` from the extracted folder or use the AppImage. Linux gameplay and multiplayer still need hardware verification.
 
-The Flydigi controller was confirmed working in gameplay with the integrated reader. Offline XInput detection and online initialization were checked locally. Multiplayer matches, other controllers and reconnect behavior still need community verification. The Windows input fallback supports one controller through the background reader.
+The standalone launcher defaults to Auto. With Steam running it enables Steamworks and, on Windows, starts a background instance for controller input. Without Steam it starts offline. Select Offline for local play while Steam is open. The Flydigi controller was confirmed working in Windows gameplay. Other controllers and reconnect behavior need community verification.
 
-RecompLauncher Easy Setup accepts the decrypted CUSA04909 folder. Select the folder containing `eboot.bin` and `sce_sys`. The launcher starts the game directly and keeps its data in `recompdata`. Standalone startup keeps its existing data location.
+Gamepad buttons, stick swapping and axis inversion can be configured in the standalone launcher or RecompLauncher. Native trophies are reported to Recomp Achievements when a launcher session is available. See [RecompLauncher and Recomp Achievements](docs/recomp-launcher.md) for behavior and limitations.
 
 Report issues at [the fork's issue tracker](https://github.com/unreaadable/JoJo-EoH-pc-port/issues). Include your controller model, launch mode and relevant log lines. Contributions are welcome.
 
 ## Building
 
-Use Windows x64, CMake 3.24 or newer, Ninja and a C++23 compiler. Check out the repository with recursive submodules. Supply the Steamworks SDK headers, import library and runtime in `third_party/steamworks/` as expected by CMake. The SDK and game data are not included. The local release used LLVM-MinGW with Release optimization and disabled updater and Discord RPC. See the upstream guide below for the original project background.
+Use CMake 3.24 or newer, Ninja and a C++23 compiler. Check out the repository with recursive submodules. Supply the Steamworks SDK headers and runtime in `third_party/steamworks/` as expected by CMake. Windows also needs the Steamworks import library. The SDK and game data are not included. Disable the updater and Discord RPC with `-DENABLE_UPDATER=OFF -DENABLE_DISCORD_RPC=OFF` for community builds.
 
-For a community Windows x64 ZIP, use `python scripts/package-community.py --executable build/shadps4.exe --runtime-dir path/to/runtime --version 0.2.0`. The runtime directory must contain `libc++.dll`, `libunwind.dll`, `libwinpthread-1.dll` and `steam_api64.dll`. The archive includes the RecompLauncher profile at its root and excludes game files.
+For a Windows x64 ZIP, use `python scripts/package-community.py --executable build/shadps4.exe --runtime-dir path/to/runtime --version 0.3.0`. The runtime directory must contain `libc++.dll`, `libunwind.dll`, `libwinpthread-1.dll` and `steam_api64.dll`. The archive includes the RecompLauncher profile at its root and excludes game files. The Linux workflow builds and packages a portable AppImage and tarball.
 
 ## Original project documentation
 
