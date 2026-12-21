@@ -80,6 +80,8 @@ constexpr auto LOG_FILE = "shad_log.txt";
  */
 [[nodiscard]] std::string PathToUTF8String(const std::filesystem::path& path);
 
+[[nodiscard]] bool IsRecompLauncher();
+
 /**
  * Gets the filesystem path associated with the PathType enum.
  *

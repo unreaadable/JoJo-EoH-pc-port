@@ -36,7 +36,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #include "input/pad_bridge.h"
+#include "common/string_util.h"
 #elif defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
@@ -46,13 +48,33 @@ int main(int argc, char* argv[]) {
     if (argc == 3 && std::string_view(argv[1]) == "--pad-reader") {
         return Input::RunPadReader(std::strtoul(argv[2], nullptr, 10));
     }
+    std::vector<std::string> utf8_args;
+    std::vector<char*> utf8_argv;
+    if (Common::FS::IsRecompLauncher()) {
+        int wide_argc = 0;
+        wchar_t** wide_argv = CommandLineToArgvW(GetCommandLineW(), &wide_argc);
+        if (!wide_argv) {
+            return 1;
+        }
+        for (int i = 0; i < wide_argc; ++i) {
+            utf8_args.emplace_back(Common::UTF16ToUTF8(wide_argv[i]));
+        }
+        LocalFree(wide_argv);
+        for (auto& arg : utf8_args) {
+            utf8_argv.push_back(arg.data());
+        }
+        utf8_argv.push_back(nullptr);
+        argc = wide_argc;
+        argv = utf8_argv.data();
+    }
     SetConsoleOutputCP(CP_UTF8);
     _putenv("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1");
     _putenv("SDL_GAMECONTROLLER_IGNORE_DEVICES=");
     _putenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=");
 #endif
     SDL_SetHint("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "1");
-    SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
+    const bool recomp_launcher = Common::FS::IsRecompLauncher();
+    SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", recomp_launcher ? "0" : "1");
     SDL_SetHint("SDL_XINPUT_ENABLED", "1");
 
 #if defined(__APPLE__) && defined(ARCH_X86_64)
@@ -173,11 +195,22 @@ int main(int argc, char* argv[]) {
     KeyManager::GetInstance()->LoadFromFile();
 
     // Load configurations
+    const bool has_config = std::filesystem::exists(
+        Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "config.json");
     EmulatorSettings.Load();
     UserSettings.Load();
+    if (recomp_launcher) {
+        EmulatorSettings.SetConfigMode(ConfigMode::Global);
+        JoJoLauncher::ConfigureForRecompLauncher();
+        const char* mode = std::getenv("RECOMPLAUNCHER_MODE");
+        if (!has_config && mode && std::string_view(mode) == "bigpicture") {
+            EmulatorSettings.SetFullScreen(true);
+            EmulatorSettings.SetFullScreenMode("Borderless");
+        }
+    }
     JoJoLauncher::forced_offline = JoJoLauncher::offline;
 
-    if (!noLauncher && !waitPid && !addGameFolder && !setAddonFolder) {
+    if (!recomp_launcher && !noLauncher && !waitPid && !addGameFolder && !setAddonFolder) {
         auto launch_res = JoJoLauncher::Run(argc, argv);
         if (!launch_res.should_launch_game || launch_res.exit_requested) {
             return 0;
@@ -187,7 +220,7 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
     JoJoLauncher::offline = JoJoLauncher::offline || !SteamAPI_IsSteamRunning();
     if (!JoJoLauncher::offline && !addGameFolder && !setAddonFolder) {
-        if (!std::filesystem::exists("steam_appid.txt")) {
+        if (!recomp_launcher && !std::filesystem::exists("steam_appid.txt")) {
             std::ofstream("steam_appid.txt") << "480\n";
         }
         Input::pad_bridge.Start();
@@ -241,7 +274,7 @@ int main(int argc, char* argv[]) {
 
     // Auto-detect and mount extracted DLC folders from game_data/CUSA04909
     const std::filesystem::path dlcSearchDir = std::filesystem::current_path() / "game_data/CUSA04909";
-    if (std::filesystem::exists(dlcSearchDir)) {
+    if (!recomp_launcher && std::filesystem::exists(dlcSearchDir)) {
         int dlcIndex = 0;
         std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(dlcSearchDir, ec)) {
@@ -290,7 +323,9 @@ int main(int argc, char* argv[]) {
     }
 
     // ---- Resolve game path or ID ----
-    std::filesystem::path ebootPath(*gamePath);
+    std::filesystem::path ebootPath =
+        recomp_launcher ? std::filesystem::path(std::u8string(gamePath->begin(), gamePath->end()))
+                       : std::filesystem::path(*gamePath);
     const auto archive_component_exists = [](const std::filesystem::path& p) -> bool {
         std::filesystem::path accum;
         for (const auto& comp : p) {

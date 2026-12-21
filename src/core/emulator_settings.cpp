@@ -177,6 +177,9 @@ const std::vector<bool> EmulatorSettingsImpl::GetGameInstallDirsEnabled() {
 }
 
 std::filesystem::path EmulatorSettingsImpl::GetHomeDir() {
+    if (Common::FS::IsRecompLauncher()) {
+        return Common::FS::GetUserPath(Common::FS::PathType::HomeDir);
+    }
     if (m_general.home_dir.value.empty()) {
         return Common::FS::GetUserPath(Common::FS::PathType::HomeDir);
     }
@@ -188,6 +191,9 @@ void EmulatorSettingsImpl::SetHomeDir(const std::filesystem::path& dir) {
 }
 
 std::filesystem::path EmulatorSettingsImpl::GetSysModulesDir() {
+    if (Common::FS::IsRecompLauncher()) {
+        return Common::FS::GetUserPath(Common::FS::PathType::SysModuleDir);
+    }
     if (m_general.sys_modules_dir.value.empty()) {
         return Common::FS::GetUserPath(Common::FS::PathType::SysModuleDir);
     }
@@ -199,6 +205,9 @@ void EmulatorSettingsImpl::SetSysModulesDir(const std::filesystem::path& dir) {
 }
 
 std::filesystem::path EmulatorSettingsImpl::GetFontsDir() {
+    if (Common::FS::IsRecompLauncher()) {
+        return Common::FS::GetUserPath(Common::FS::PathType::FontsDir);
+    }
     if (m_general.font_dir.value.empty()) {
         return Common::FS::GetUserPath(Common::FS::PathType::FontsDir);
     }
@@ -210,6 +219,9 @@ void EmulatorSettingsImpl::SetFontsDir(const std::filesystem::path& dir) {
 }
 
 std::filesystem::path EmulatorSettingsImpl::GetAddonInstallDir() {
+    if (Common::FS::IsRecompLauncher()) {
+        return Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "addcont";
+    }
     if (m_general.addon_install_dir.value.empty()) {
         return Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "addcont";
     }

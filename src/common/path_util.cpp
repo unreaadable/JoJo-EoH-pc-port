@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstdlib>
 #include <fstream>
+#include <string_view>
 #include <unordered_map>
 #include "common/logging/log.h"
 #include "common/path_util.h"
@@ -85,6 +87,11 @@ static std::optional<std::filesystem::path> GetBundleParentDirectory() {
 }
 #endif
 
+bool IsRecompLauncher() {
+    const char* value = std::getenv("RECOMPLAUNCHER");
+    return value && std::string_view(value) == "1";
+}
+
 static auto UserPaths = [] {
     // Try the portable user directory first.
     auto user_dir = std::filesystem::current_path() / PORTABLE_DIR;
@@ -108,17 +115,27 @@ static auto UserPaths = [] {
 #endif
     }
 
+    bool portable_data = false;
+#ifdef _WIN32
+    if (const wchar_t* data = _wgetenv(L"RECOMPLAUNCHER_DATA"); data && *data) {
+#else
+    if (const char* data = std::getenv("RECOMPLAUNCHER_DATA"); data && *data) {
+#endif
+        user_dir = fs::path(data);
+        portable_data = true;
+    }
+
     std::unordered_map<PathType, fs::path> paths;
 
     const auto create_path = [&](PathType shad_path, const fs::path& new_path) {
-        std::filesystem::create_directory(new_path);
+        std::filesystem::create_directories(new_path);
         paths.insert_or_assign(shad_path, new_path);
     };
 
     create_path(PathType::UserDir, user_dir);
-    create_path(PathType::LogDir, user_dir / LOG_DIR);
+    create_path(PathType::LogDir, user_dir / (portable_data ? "logs" : LOG_DIR));
     create_path(PathType::ScreenshotsDir, user_dir / SCREENSHOTS_DIR);
-    create_path(PathType::ShaderDir, user_dir / SHADER_DIR);
+    create_path(PathType::ShaderDir, portable_data ? user_dir / CACHE_DIR / SHADER_DIR : user_dir / SHADER_DIR);
     create_path(PathType::GameDataDir, user_dir / GAMEDATA_DIR);
     create_path(PathType::TempDataDir, user_dir / TEMPDATA_DIR);
     create_path(PathType::SysModuleDir, user_dir / SYSMODULES_DIR);

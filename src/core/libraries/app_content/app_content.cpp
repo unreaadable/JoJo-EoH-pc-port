@@ -565,7 +565,7 @@ int PS4_SYSV_ABI sceAppContentInitialize(const OrbisAppContentInitParam* initPar
         extra_dirs.push_back(app0_path);
     }
     const std::filesystem::path hardcoded_cusa = std::filesystem::current_path() / "game_data" / "CUSA04909";
-    if (std::filesystem::exists(hardcoded_cusa)) {
+    if (!Common::FS::IsRecompLauncher() && std::filesystem::exists(hardcoded_cusa)) {
         extra_dirs.push_back(hardcoded_cusa);
     }
     for (const auto& extra_dir : extra_dirs) {

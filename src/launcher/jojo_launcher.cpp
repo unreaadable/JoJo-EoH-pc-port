@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -18,6 +19,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -47,6 +49,16 @@ static bool s_prefer_keyboard_mouse = false;
 
 std::string GetActivePromptStyle() {
     return s_active_prompt_style;
+}
+
+void ConfigureForRecompLauncher() {
+    if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD")) {
+        if (std::string_view(pad) == "xbox") {
+            s_active_prompt_style = "Xbox";
+        } else if (std::string_view(pad) == "playstation") {
+            s_active_prompt_style = "PlayStation";
+        }
+    }
 }
 
 bool IsPreferKeyboardMouse() {

@@ -15,6 +15,7 @@ struct LaunchResult {
 // Runs the standalone JoJo's Bizarre Adventure: Eyes of Heaven Launcher GUI.
 // Returns LaunchResult indicating whether the emulator core should boot into the game.
 LaunchResult Run(int argc, char* argv[]);
+void ConfigureForRecompLauncher();
 
 // Returns active in-game prompt style ("PlayStation", "Xbox", "Keyboard")
 std::string GetActivePromptStyle();
