@@ -1,3 +1,5 @@
+#include "launcher/session_mode.h"
+#include "steam/steam_api.h"
 // SPDX-FileCopyrightText: Copyright 2026 JoJo EoH Standalone Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -55,6 +57,7 @@ bool IsPreferKeyboardMouse() {
 // Launcher Configuration Data
 // -------------------------------------------------------------
 struct Config {
+    bool local_only = false;
     std::string display_mode = "Windowed";       // "Windowed", "Borderless Windowed", "Exclusive Fullscreen"
     std::string aspect_ratio = "16:9";           // "16:9", "21:9 Ultrawide", "16:10", "4:3"
     std::string render_resolution = "1080p (Native)"; // 720p, 900p, 1080p, 1440p, 4K
@@ -119,6 +122,7 @@ static void LoadConfig(Config& cfg) {
         if (!file.is_open()) return;
         json j;
         file >> j;
+        cfg.local_only = j.value("local_only", false);
 
         if (j.contains("display")) {
             auto& d = j["display"];
@@ -160,6 +164,7 @@ static void LoadConfig(Config& cfg) {
 
 static void SaveConfig(const Config& cfg) {
     json j;
+    j["local_only"] = cfg.local_only;
     j["display"]["display_mode"] = cfg.display_mode;
     j["display"]["aspect_ratio"] = cfg.aspect_ratio;
     j["display"]["render_resolution"] = cfg.render_resolution;
@@ -604,6 +609,8 @@ LaunchResult Run(int argc, char* argv[]) {
     LaunchResult result{};
     Config cfg;
     LoadConfig(cfg);
+    bool steam_running = SteamAPI_IsSteamRunning();
+    Uint64 refresh_steam = 0;
 
     // Initialize SDL video subsystem for the launcher (skip gamepad enum to start instantly)
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -756,6 +763,11 @@ LaunchResult Run(int argc, char* argv[]) {
 
     while (running) {
         SDL_WaitEventTimeout(nullptr, 16);
+        if (SDL_GetTicks() >= refresh_steam) {
+            steam_running = SteamAPI_IsSteamRunning();
+            refresh_steam = SDL_GetTicks() + 2000;
+        }
+        offline = forced_offline || cfg.local_only || !steam_running;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
@@ -809,7 +821,7 @@ LaunchResult Run(int argc, char* argv[]) {
         }
         ImGui::BeginGroup();
         ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "JOJO'S BIZARRE ADVENTURE: EYES OF HEAVEN");
-        ImGui::TextColored(ImVec4(0.70f, 0.70f, 0.75f, 1.0f), "Standalone Stand Experience - Low-End Optimized Build & Steam P2P Multiplayer");
+        ImGui::TextColored(ImVec4(0.70f, 0.70f, 0.75f, 1.0f), "%s", offline ? "Local play" : "Steam multiplayer available");
         ImGui::EndGroup();
         ImGui::EndGroup();
 
@@ -1133,12 +1145,7 @@ LaunchResult Run(int argc, char* argv[]) {
             ImGui::Spacing();
 
             ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "STEAMWORKS P2P MULTIPLAYER INTEGRATION");
-            ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1.0f), "[OK] Steamworks SDK Initialized (AppID 480 - Spacewar)");
-            ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1.0f), "[OK] PSN SceNpMatching2 mapped to Steam Lobbies");
-            ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1.0f), "[OK] SceNet Sendto / Recvfrom routed via Steam Networking Messages");
-            ImGui::Spacing();
-            ImGui::TextDisabled("To play online with friends:\n1. Launch game through this launcher.\n2. In-game, go to Online Battle -> Match -> 1v1 or 2v2 -> Host.\n3. Open Steam Overlay (Shift+Tab) to invite any friend, or have them right click your name in Steam -> 'Join Game'!");
-
+            ImGui::TextWrapped("Auto uses Steam when it is running. Choose Offline to play locally even with Steam open.");
             ImGui::Spacing();
             ImGui::Separator();
             ImGui::Spacing();
@@ -1238,6 +1245,21 @@ LaunchResult Run(int argc, char* argv[]) {
         ImGui::PopStyleVar();
         ImGui::PopStyleColor(4);
 
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(270.0f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 7.0f);
+        ImGui::SetNextItemWidth(152.0f);
+        int choice = (forced_offline || cfg.local_only) ? 1 : 0;
+        ImGui::BeginDisabled(forced_offline);
+        if (ImGui::Combo("##session_mode", &choice, "Auto\0Offline\0")) {
+            cfg.local_only = choice == 1;
+            offline = cfg.local_only || !steam_running;
+            SaveConfig(cfg);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(444.0f);
+        ImGui::TextColored(offline ? ImVec4(0.78f,0.76f,0.84f,1) : ImVec4(0.45f,0.90f,0.60f,1),
+                           "%s", offline ? (steam_running ? "Local play" : "Offline  /  Steam closed") : "Online  /  Steam");
         ImGui::SameLine();
         ImGui::SetCursorPosX(win_w - 140.0f);
         if (ImGui::Button("Exit", ImVec2(120, 42))) {

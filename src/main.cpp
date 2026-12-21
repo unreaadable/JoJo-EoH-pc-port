@@ -1,7 +1,10 @@
+#include "launcher/session_mode.h"
 // SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <filesystem>
+#include <cstdlib>
+#include <string_view>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -10,6 +13,7 @@
 #include <vector>
 #include <CLI/CLI.hpp>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_init.h>
 #include <SDL3/SDL_messagebox.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
@@ -39,25 +43,10 @@
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
+    if (argc == 3 && std::string_view(argv[1]) == "--pad-reader") {
+        return Input::RunPadReader(std::strtoul(argv[2], nullptr, 10));
+    }
     SetConsoleOutputCP(CP_UTF8);
-    Input::pad_bridge.Start();
-
-    // Auto-generate steam_appid.txt if missing
-    if (!std::filesystem::exists("steam_appid.txt")) {
-        std::ofstream f("steam_appid.txt");
-        if (f.is_open()) {
-            f << "480\n";
-        }
-    }
-
-    // Mandatory Steam Check at Startup: Steam must be running
-    if (!SteamAPI_IsSteamRunning() || !SteamAPI_Init()) {
-        MessageBoxA(nullptr,
-            "Steam must be running in the background to launch JoJo's Bizarre Adventure: Eyes of Heaven and use Online Multiplayer. Please open Steam and try again.",
-            "JoJo EoH - Steam Required", MB_ICONERROR | MB_OK);
-        return 1;
-    }
-
     _putenv("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1");
     _putenv("SDL_GAMECONTROLLER_IGNORE_DEVICES=");
     _putenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=");
@@ -96,6 +85,7 @@ int main(int argc, char* argv[]) {
     bool configGlobal = false;
     bool bigPicture = false;
     bool noLauncher = false;
+    app.add_flag("--offline", JoJoLauncher::offline, "Play locally without Steamworks");
     bool sameProcess = false;
     bool append_log{};
 
@@ -185,8 +175,7 @@ int main(int argc, char* argv[]) {
     // Load configurations
     EmulatorSettings.Load();
     UserSettings.Load();
-    // Ensure emulated network link is online when Steamworks is active
-    EmulatorSettings.SetConnectedToNetwork(true);
+    JoJoLauncher::forced_offline = JoJoLauncher::offline;
 
     if (!noLauncher && !waitPid && !addGameFolder && !setAddonFolder) {
         auto launch_res = JoJoLauncher::Run(argc, argv);
@@ -194,6 +183,22 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
+
+#ifdef _WIN32
+    JoJoLauncher::offline = JoJoLauncher::offline || !SteamAPI_IsSteamRunning();
+    if (!JoJoLauncher::offline && !addGameFolder && !setAddonFolder) {
+        if (!std::filesystem::exists("steam_appid.txt")) {
+            std::ofstream("steam_appid.txt") << "480\n";
+        }
+        Input::pad_bridge.Start();
+        SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+        if (!SteamAPI_Init()) {
+            LOG_WARNING(Input, "Steam unavailable; starting offline");
+            JoJoLauncher::offline = true;
+        }
+    }
+#endif
+    EmulatorSettings.SetConnectedToNetwork(!JoJoLauncher::offline);
 
     if (bigPicture) {
         LOG_INFO(Debug, "Big picture mode bypassed: directly booting game.");

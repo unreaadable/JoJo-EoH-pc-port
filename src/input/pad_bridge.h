@@ -14,7 +14,7 @@ inline std::wstring PadName(DWORD pid) {
     return L"Local\\JoJoPad_" + std::to_wstring(pid);
 }
 
-#ifndef PAD_READER
+int RunPadReader(DWORD pid);
 class PadBridge {
     HANDLE mapping{};
     HANDLE mutex{};
@@ -34,9 +34,7 @@ public:
         wchar_t path[32768]{};
         if (!GetModuleFileNameW(nullptr, path, 32768)) return;
         auto exe = std::wstring(path);
-        exe.resize(exe.find_last_of(L"\\") + 1);
-        exe += L"PadReader.exe";
-        auto cmd = L"\"" + exe + L"\" " + std::to_wstring(pid);
+        auto cmd = L"\"" + exe + L"\" --pad-reader " + std::to_wstring(pid);
         STARTUPINFOW si{};
         si.cb = sizeof(si);
         PROCESS_INFORMATION pi{};
@@ -66,5 +64,4 @@ public:
     }
 };
 inline PadBridge pad_bridge;
-#endif
 } // namespace Input

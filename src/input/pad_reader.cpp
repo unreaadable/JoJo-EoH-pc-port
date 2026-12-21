@@ -1,10 +1,7 @@
-#define PAD_READER
 #include "pad_bridge.h"
 #include <cstdlib>
 
-int main(int argc, char** argv) {
-    if (argc != 2) return 1;
-    const DWORD pid = std::strtoul(argv[1], nullptr, 10);
+int Input::RunPadReader(DWORD pid) {
     const auto name = Input::PadName(pid);
     HANDLE parent = OpenProcess(SYNCHRONIZE, FALSE, pid);
     HANDLE mapping = OpenFileMappingW(FILE_MAP_WRITE, FALSE, name.c_str());
@@ -27,4 +24,5 @@ int main(int argc, char** argv) {
     CloseHandle(mutex);
     CloseHandle(mapping);
     CloseHandle(parent);
+    return 0;
 }

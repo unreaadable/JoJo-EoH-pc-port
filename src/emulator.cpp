@@ -1,3 +1,4 @@
+#include "launcher/session_mode.h"
 // SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -743,7 +744,11 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     if (EmulatorSettings.IsConnectedToNetwork() && EmulatorSettings.IsDeviceDiscoveryEnabled()) {
         Libraries::Net::DiscoveryResponder::Instance().Start();
     }
-    Libraries::Network::SteamworksHLE::Instance().Initialize();
+    if (!JoJoLauncher::offline) {
+        Libraries::Network::SteamworksHLE::Instance().Initialize();
+    } else {
+        LOG_INFO(Input, "Offline mode: Steamworks and external reader disabled");
+    }
 
     if (!id.empty()) {
         start_time = std::chrono::steady_clock::now();
