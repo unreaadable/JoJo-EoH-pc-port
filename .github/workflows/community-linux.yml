@@ -44,7 +44,7 @@ jobs:
         run: |
           ccache --max-size=1G
           cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=mold -DENABLE_DISCORD_RPC=OFF -DENABLE_UPDATER=OFF
-          cmake --build build --target shadps4 --parallel 3
+          cmake --build build --target shadps4 --parallel 3 -- -k 0
           build/shadps4 --help
       - name: Package portable builds
         run: |
@@ -55,7 +55,7 @@ jobs:
           cp recomplauncher.json steam_appid.txt LICENSE CHANGELOG.md AppDir/
           cp steam_appid.txt AppDir/usr/bin/
           cp -R LICENSES AppDir/
-          env -u APPIMAGE AppDir/AppRun --help
+          (cd /tmp && env -u APPIMAGE "$GITHUB_WORKSPACE/AppDir/AppRun" --help)
           mkdir -p release
           tar -czf release/JoJo-EoH-Community-0.3.0-Linux-x64.tar.gz -C AppDir .
           ./linuxdeploy.AppImage --appdir AppDir --output appimage
