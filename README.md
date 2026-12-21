@@ -1,3 +1,23 @@
+# JoJo EoH PC Community Edition
+
+This community fork continues maintenance of Huboui's JoJo EoH PC port. It focuses on controller compatibility, simpler startup and reproducible Windows releases. Original project credits and license are retained below.
+
+## Community release
+
+Download the Windows x64 ZIP from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract it to a writable folder. Add your own legally obtained, decrypted game files to `game_data/CUSA04909/`, with `eboot.bin`, `sce_sys/`, `sce_module/` and the game data directly inside. Run `JoJo EoH.exe`.
+
+The launcher defaults to Auto. With Steam running it enables Steamworks and starts a background instance of the same executable for controller input. Without Steam it starts offline. Select Offline in the launcher to play locally while Steam is open. The choice is saved.
+
+The Flydigi controller was confirmed working in gameplay with the integrated reader. Offline XInput detection and online initialization were checked locally. Multiplayer matches, other controllers and reconnect behavior still need community verification. The Windows input fallback supports one controller through the background reader.
+
+Report issues at [the fork's issue tracker](https://github.com/unreaadable/JoJo-EoH-pc-port/issues). Include your controller model, launch mode and relevant log lines. Contributions are welcome.
+
+## Building
+
+Use Windows x64, CMake 3.24 or newer, Ninja and a C++23 compiler. Check out the repository with recursive submodules. Supply the Steamworks SDK headers, import library and runtime in `third_party/steamworks/` as expected by CMake. The SDK and game data are not included. The local release used LLVM-MinGW with Release optimization and disabled updater and Discord RPC. See the upstream guide below for the original project background.
+
+## Original project documentation
+
 <!--
 SPDX-FileCopyrightText: 2026 JoJo: Eyes of Heaven PC Port Contributors & shadPS4 Project
 SPDX-License-Identifier: GPL-2.0-or-later

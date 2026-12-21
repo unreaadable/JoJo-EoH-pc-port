@@ -1,6 +1,7 @@
 // shadPS4 Steamworks HLE Integration for JoJo's Bizarre Adventure: Eyes of Heaven
 #include "core/libraries/network/steamworks_hle.h"
 #include "common/logging/log.h"
+#include "steam/steam_api_flat.h"
 
 #include <chrono>
 
@@ -36,11 +37,14 @@ bool SteamworksHLE::Initialize() {
     m_running = true;
 
     // Warm up Steam relay network
-    if (SteamNetworkingUtils()) {
-        SteamNetworkingUtils()->InitRelayNetworkAccess();
+    LOG_INFO(Lib_Net, "Initializing Steam relay network");
+    if (auto* utils = SteamNetworkingUtils()) {
+        SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(utils);
     }
 
+    LOG_INFO(Lib_Net, "Reading Steam user ID");
     uint64_t myId = GetMySteamId();
+    LOG_INFO(Lib_Net, "Reading Steam persona");
     std::string myName = GetMyPersonaName();
     LOG_INFO(Lib_Net, "Steamworks initialized successfully! PersonaName='{}', SteamID={}", myName, myId);
 
@@ -76,14 +80,14 @@ uint64_t SteamworksHLE::GetMySteamId() const {
     if (!m_initialized || !SteamUser()) {
         return 0x1000000000000001ULL;
     }
-    return SteamUser()->GetSteamID().ConvertToUint64();
+    return SteamAPI_ISteamUser_GetSteamID(SteamUser());
 }
 
 std::string SteamworksHLE::GetMyPersonaName() const {
     if (!m_initialized || !SteamFriends()) {
         return "Player_1000";
     }
-    const char* persona = SteamFriends()->GetPersonaName();
+    const char* persona = SteamAPI_ISteamFriends_GetPersonaName(SteamFriends());
     if (!persona || persona[0] == '\0') {
         return "Player_1000";
     }
@@ -342,8 +346,8 @@ void SteamworksHLE::OnLobbyEntered(LobbyEnter_t* pResult, bool bIOFailure) {
     m_currentLobbyId = pResult->m_ulSteamIDLobby;
     LOG_INFO(Lib_NpMatching2, "Steam lobby entered: lobbyId={}", m_currentLobbyId);
 
-    CSteamID owner = SteamMatchmaking()->GetLobbyOwner(CSteamID(m_currentLobbyId));
-    if (owner.IsValid() && owner != SteamUser()->GetSteamID()) {
+    CSteamID owner(SteamAPI_ISteamMatchmaking_GetLobbyOwner(SteamMatchmaking(), m_currentLobbyId));
+    if (owner.IsValid() && owner.ConvertToUint64() != GetMySteamId()) {
         RegisterPeer(owner.ConvertToUint64());
     }
 }
