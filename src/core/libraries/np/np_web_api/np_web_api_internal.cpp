@@ -2053,10 +2053,10 @@ s32 getHttpResponseHeaderValueInternal(s64 requestId, const char* pFieldName, ch
     if (request->is_hle) {
         std::string value;
         bool found = false;
-        if (pFieldName && _stricmp(pFieldName, "Content-Type") == 0) {
+        if (pFieldName && iEquals(pFieldName, std::strlen(pFieldName), "Content-Type")) {
             value = "application/json; charset=utf-8";
             found = true;
-        } else if (pFieldName && _stricmp(pFieldName, "Location") == 0) {
+        } else if (pFieldName && iEquals(pFieldName, std::strlen(pFieldName), "Location")) {
             uint64_t lobbyId = Libraries::Network::SteamworksHLE::Instance().GetCurrentLobbyId();
             std::string sid = lobbyId != 0 ? std::to_string(lobbyId) : "1000100010001";
             value = "/v1/sessions/" + sid;
