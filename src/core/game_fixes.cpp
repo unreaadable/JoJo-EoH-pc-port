@@ -107,22 +107,7 @@ void WaitForValue(const void* address, Condition&& is_ready) {
     std::atomic_thread_fence(std::memory_order_acquire);
 }
 
-/// Work given to the GPU, which writes a number when it is done (offsets are the game's, names are
-/// guesses)
-struct GpuTask {
-    GpuTask* next;
-    GpuTask* previous;
-    u8 pad[0x28];
-    u16 done;
-};
-static_assert(offsetof(GpuTask, done) == 0x38);
-
-struct GpuTaskList {
-    u8 pad[0x10];
-    GpuTask* tasks; ///< Points to itself when empty
-};
-static_assert(offsetof(GpuTaskList, tasks) == 0x10);
-
+/// Offsets are the game's, names are guesses
 struct DrawBuffer {
     u64 unknown;
     u64 begin;
@@ -136,19 +121,6 @@ struct DrawBuffer {
 static_assert(offsetof(DrawBuffer, count) == 0x30);
 static_assert(offsetof(DrawBuffer, is_free) == 0x68);
 
-void PS4_SYSV_ABI WaitForGpuTask(const GpuTask* task, u16 number) {
-    WaitForValue<u16>(&task->done, [number](u16 done) { return done == number; });
-}
-
-s32 PS4_SYSV_ABI WaitForFirstGpuTask(const GpuTaskList* list, u16 number) {
-    const GpuTask* first = list->tasks->next;
-    if (first == list->tasks) {
-        return 0;
-    }
-    WaitForGpuTask(first, number);
-    return 1;
-}
-
 void PS4_SYSV_ABI WaitForSkinning(const u64* done) {
     WaitForValue<u64>(done, [](u64 value) { return value == 1; });
 }
@@ -160,15 +132,6 @@ u64 PS4_SYSV_ABI ReuseDrawBuffer(DrawBuffer* buffer) {
     buffer->count = 0;
     return buffer->begin;
 }
-
-constexpr std::array<u8, 46> WaitForFirstGpuTaskCode = {
-    0x48, 0x8b, 0x57, 0x10, 0x48, 0x8b, 0x0a, 0x31, 0xc0, 0x48, 0x39, 0xd1, 0x74, 0x1f, 0x0f, 0xb7,
-    0xd6, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0xb8, 0x01, 0x00, 0x00, 0x00, 0x0f, 0xb7, 0x71, 0x38, 0x39, 0xd6, 0x75, 0xf3, 0xc3};
-
-/// rbx has the task and si the number. No other register that a call may change is in use.
-constexpr std::array<u8, 16> WaitForGpuTaskCode = {0x0f, 0xb7, 0xc6, 0x0f, 0x1f, 0x44, 0x00, 0x00,
-                                                   0x0f, 0xb7, 0x4b, 0x38, 0x39, 0xc1, 0x75, 0xf8};
 
 /// rax has the address. It comes right after a call, so nothing else is in use.
 constexpr std::array<u8, 18> WaitForSkinningCode = {0x66, 0x0f, 0x1f, 0x84, 0x00, 0x00,
@@ -238,9 +201,6 @@ void ApplyGameFixes(u8* code, u64 size) {
     constexpr u8 Call = 0xd0;
     apply("file loading", StreamFinishedCode, {}, &IsStreamFinished, Jump);
     apply("draw buffer wait", ReuseDrawBufferCode, {}, &ReuseDrawBuffer, Jump);
-    apply("first GPU task wait", WaitForFirstGpuTaskCode, {}, &WaitForFirstGpuTask, Jump);
-    // mov rdi, rbx
-    apply("GPU task wait", WaitForGpuTaskCode, {0x48, 0x89, 0xdf}, &WaitForGpuTask, Call);
     // mov rdi, rax
     apply("skinning wait", WaitForSkinningCode, {0x48, 0x89, 0xc7}, &WaitForSkinning, Call);
 }
