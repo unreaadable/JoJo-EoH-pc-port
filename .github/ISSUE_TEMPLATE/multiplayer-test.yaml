@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Multiplayer test
+description: Tell us how online play went, even if it worked
+title: "[Multiplayer]: "
+body:
+  - type: markdown
+    attributes:
+      value: Both players need the same version, 0.4.0 or newer, with Steam running.
+  - type: input
+    id: version
+    attributes:
+      label: Version both players used
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Were you the host?
+      options:
+        - I was the host
+        - I joined
+        - We tried both ways
+    validations:
+      required: true
+  - type: dropdown
+    id: reached
+    attributes:
+      label: How far did you get?
+      options:
+        - The invite didn't arrive or didn't open
+        - Couldn't join the room
+        - Joined the room, but the match didn't start
+        - The match started, then disconnected or crashed
+        - Finished a match with problems
+        - Finished a match without problems
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include any error message, and lag or desync if the match started.
+    validations:
+      required: true
+  - type: input
+    id: systems
+    attributes:
+      label: Each player's system
+      placeholder: "Host: Windows, RecompLauncher. Guest: Linux, standalone."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs from both players
+      description: |
+        Drag the files here. The game replaces its log the next time it starts, so copy it right after the test.
+        Standalone: `user/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
+        Logs can contain Steam names, SteamIDs and Windows user names. Replace them before posting if you want them private.

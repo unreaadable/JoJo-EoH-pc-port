@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Bug report
+description: A crash, a graphics or sound problem, controls, or anything else that doesn't work
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: start
+    attributes:
+      label: How do you start the game?
+      options:
+        - RecompLauncher
+        - Standalone launcher
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you were doing, what went wrong, and whether it happens every time. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Graphics card and controller
+      placeholder: "RTX 3060, DualSense by USB"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Drag the file here right after the problem happens. The game replaces it the next time it starts.
+        Standalone: `user/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
+        Logs can contain your Steam name, SteamID and Windows user name. Replace them before posting if you want them private.
+  - type: markdown
+    attributes:
+      value: Please don't post or ask for game files.
