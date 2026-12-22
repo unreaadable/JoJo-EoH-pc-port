@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 (testing)
 
 - CUSA02631 and CUSA03027 are accepted in Easy Setup and in `game_data/`. They have not been tested yet.
 
