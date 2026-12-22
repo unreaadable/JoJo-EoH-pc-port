@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.4.4 (testing)
+## 0.4.5 (testing)
 
+- Fixed sound cutting out or arriving late in battles on Windows. While two of the game's threads waited, or while files loaded, they could keep the processor busy and stop everything else, sound included, for tens of milliseconds. They now give way, and the sound comes first, as on the console.
+- Sound effects now start at even intervals and play about 8 ms sooner.
+- Fixed a frame being lost every half second on Windows when playing without a controller.
 - Trophies now unlock. The game's trophy file is encrypted and the port couldn't read it, so no trophy was ever saved, shown or reported. The port now has its own list of the 46 trophies, in English. Trophies earned before this version were not recorded.
 - The standalone launcher's Trophy Viewer now shows the trophies.
 - Prepared the achievement list for RecompLauncher. Achievements appear there once the list is added on its site.
