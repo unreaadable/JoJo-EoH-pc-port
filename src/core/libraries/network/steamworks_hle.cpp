@@ -224,7 +224,11 @@ std::string SteamworksHLE::GetLobbyData(const std::string& key) {
 
 bool SteamworksHLE::SendLobbyChatMsg(const void* data, size_t len) {
     const uint64_t lobbyId = m_currentLobbyId.load();
-    if (!m_initialized || lobbyId == 0 || !SteamMatchmaking() || !data || len == 0 || len > 4096) {
+    if (!m_initialized || lobbyId == 0 || !SteamMatchmaking() || !data || len == 0) {
+        return false;
+    }
+    if (len > 4096) {
+        LOG_ERROR(Lib_NpMatching2, "Room message of {} bytes is over Steam's 4096 byte limit", len);
         return false;
     }
     return SteamMatchmaking()->SendLobbyChatMsg(CSteamID(static_cast<uint64>(lobbyId)), data, static_cast<int>(len));

@@ -6,6 +6,8 @@
 - Fixed the default keyboard binding for Options/Start.
 - Added mouse button and mouse wheel rebinding to the launcher.
 - Added keyboard and mouse bindings to the RecompLauncher settings.
+- Reworked Steam multiplayer: invites, room joining and data sync between players, by kourosh0503 (Huboui/JoJo-EoH-pc-port pull request 4). Both players need this version. A full match still needs testing.
+- A join now ends with an error after 20 seconds when the host doesn't answer, and a slot opens again when a player leaves.
 
 ## 0.3.1
 

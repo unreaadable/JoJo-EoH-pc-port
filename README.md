@@ -242,5 +242,6 @@ The resulting `shadps4.exe` (and launcher) will be output in the `build/` direct
 ## 🤝 Credits & Acknowledgments
 
 * Based on the incredible work of the [**shadPS4 Emulator Project**](https://github.com/shadps4-emu/shadPS4) and its contributors.
+* Steam multiplayer rework by [**kourosh0503**](https://github.com/kourosh0503).
 * **Valve Corporation** for Steamworks and the Steam networking API.
 * Developed and enhanced using **Google DeepMind Antigravity** autonomous engineering systems.

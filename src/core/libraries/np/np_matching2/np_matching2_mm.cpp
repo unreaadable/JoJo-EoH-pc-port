@@ -949,6 +949,34 @@ s32 MmContextStop(OrbisNpMatching2ContextId ctx_id) {
                            MmCommand::ContextStop, MakeProtoPayload(req));
 }
 
+// Completes a Steam room join with an error when the host never answers, so the game doesn't wait
+// forever.
+static void ScheduleJoinTimeout(const std::shared_ptr<ContextObject>& ctx,
+                                const PendingRequest& join) {
+    PendingEvent ev{};
+    ev.type = PendingEvent::REQUEST_CB;
+    ev.ctx_id = join.ctx_id;
+    ev.context_owner = ctx;
+    ev.fire_at = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    ev.req_id = join.req_id;
+    ev.req_event = join.req_event;
+    ev.error_code = ORBIS_NP_MATCHING2_ERROR_TIMEDOUT;
+    ev.request_cb = join.request_cb;
+    ev.request_cb_arg = join.request_cb_arg;
+    ScheduleEvent(std::move(ev));
+}
+
+// Returns false when the timeout has already been delivered.
+static bool CancelJoinTimeout(const PendingRequest& join) {
+    auto& state = NpHandler::GetInstance().GetMatching2State();
+    std::lock_guard lock(state.queue_mutex);
+    return std::erase_if(state.pending_events, [&](const PendingEvent& ev) {
+               return ev.type == PendingEvent::REQUEST_CB && ev.ctx_id == join.ctx_id &&
+                      ev.req_id == join.req_id &&
+                      ev.error_code == ORBIS_NP_MATCHING2_ERROR_TIMEDOUT;
+           }) != 0;
+}
+
 s32 MmSubmitRequest(OrbisNpMatching2ContextId ctx_id, OrbisNpMatching2RequestId req_id,
                     OrbisNpMatching2Event req_event, MmCommand cmd, const std::vector<u8>& payload,
                     bool a_variant) {
@@ -1089,6 +1117,11 @@ s32 MmSubmitRequest(OrbisNpMatching2ContextId ctx_id, OrbisNpMatching2RequestId 
                     }
                     const auto msgType = static_cast<SteamMmMsgType>(data[4]);
                     size_t off = 5;
+                    if ((msgType == SteamMmMsgType::JoinAck ||
+                         msgType == SteamMmMsgType::MemberJoined) &&
+                        senderSteamId != steam.GetLobbyOwnerSteamId()) {
+                        return;
+                    }
 
                     if (msgType == SteamMmMsgType::JoinReq) {
                         if (!steam.IsLobbyOwner()) {
@@ -1305,6 +1338,11 @@ s32 MmSubmitRequest(OrbisNpMatching2ContextId ctx_id, OrbisNpMatching2RequestId 
                             }
                             pr = g_steam_mm.pending_join;
                             g_steam_mm.has_pending_join = false;
+                        }
+                        if (!CancelJoinTimeout(pr)) {
+                            LOG_WARNING(Lib_NpMatching2,
+                                        "Steam HLE Client: JOIN_ACK arrived after the timeout");
+                            return;
                         }
 
                         auto joinCtx =
@@ -1851,7 +1889,13 @@ s32 MmSubmitRequest(OrbisNpMatching2ContextId ctx_id, OrbisNpMatching2RequestId 
                         QueueMatching2SignalingEvent(
                             *c, roomId, leftMid, ORBIS_NP_MATCHING2_SIGNALING_EVENT_DEAD,
                             ORBIS_NP_MATCHING2_SIGNALING_ERROR_TERMINATED_BY_PEER);
-                        rIt->second.members.erase(mIt);
+                        RoomCache& rc = rIt->second;
+                        rc.members.erase(mIt);
+                        rc.joined_slot_mask &= ~(1ULL << (leftMid - 1));
+                        rc.open_public_slots =
+                            rc.public_slots > rc.members.size()
+                                ? static_cast<u16>(rc.public_slots - rc.members.size())
+                                : 0;
                         cache->peers.erase(leftMid);
                     }
                     PendingEvent ev{};
@@ -2035,16 +2079,19 @@ s32 MmSubmitRequest(OrbisNpMatching2ContextId ctx_id, OrbisNpMatching2RequestId 
                    req_event == ORBIS_NP_MATCHING2_REQUEST_EVENT_JOIN_ROOM_A) {
             auto& steam = Libraries::Network::SteamworksHLE::Instance();
             if (steam.IsActive() && steam.GetCurrentLobbyId() != 0 && !steam.IsLobbyOwner()) {
+                const PendingRequest join{ctx_id,    req_id,
+                                          req_event, a_variant,
+                                          request_cb.callback, request_cb.arg};
                 {
                     std::lock_guard lk(g_steam_mm.mutex);
                     g_steam_mm.has_pending_join = true;
-                    g_steam_mm.pending_join = {ctx_id,        req_id, req_event, a_variant,
-                                               request_cb.callback, request_cb.arg};
+                    g_steam_mm.pending_join = join;
                 }
                 std::vector<u8> pkt = {'J', 'E', 'O', 'H',
                                        static_cast<u8>(SteamMmMsgType::JoinReq)};
                 append_u32(pkt, static_cast<u32>(protoBytes.size()));
                 pkt.insert(pkt.end(), protoBytes.begin(), protoBytes.end());
+                ScheduleJoinTimeout(ctx, join);
                 steam.SendLobbyChatMsg(pkt.data(), pkt.size());
                 LOG_INFO(Lib_NpMatching2,
                          "Steam HLE Client: sent JOIN_REQ to lobby={}, awaiting JOIN_ACK",
