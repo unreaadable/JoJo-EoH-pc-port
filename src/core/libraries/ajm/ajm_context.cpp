@@ -33,11 +33,11 @@ s32 AjmContext::BatchCancel(const u32 batch_id) {
     std::shared_ptr<AjmBatch> batch{};
     {
         std::shared_lock guard(batches_mutex);
-        const auto p_batch = batches.Get(batch_id);
-        if (p_batch == nullptr) {
+        const auto it = batches.find(batch_id);
+        if (it == batches.end()) {
             return ORBIS_AJM_ERROR_INVALID_BATCH;
         }
-        batch = *p_batch;
+        batch = it->second;
     }
 
     if (batch->processed) {
@@ -101,11 +101,11 @@ s32 AjmContext::BatchWait(const u32 batch_id, const u32 timeout, AjmBatchError* 
     std::shared_ptr<AjmBatch> batch{};
     {
         std::shared_lock guard(batches_mutex);
-        const auto p_batch = batches.Get(batch_id);
-        if (p_batch == nullptr) {
+        const auto it = batches.find(batch_id);
+        if (it == batches.end()) {
             return ORBIS_AJM_ERROR_INVALID_BATCH;
         }
-        batch = *p_batch;
+        batch = it->second;
     }
 
     bool expected = false;
@@ -122,7 +122,7 @@ s32 AjmContext::BatchWait(const u32 batch_id, const u32 timeout, AjmBatchError* 
 
     {
         std::unique_lock guard(batches_mutex);
-        batches.Destroy(batch_id);
+        batches.erase(batch_id);
     }
 
     if (batch->canceled) {
@@ -140,16 +140,21 @@ int AjmContext::BatchStartBuffer(u8* p_batch, u32 batch_size, const int priority
     }
 
     const auto batch_info = AjmBatch::FromBatchBuffer({p_batch, batch_size});
-    std::optional<u32> batch_id;
     {
         std::unique_lock guard(batches_mutex);
-        batch_id = batches.Create(batch_info);
+        if (batches.size() >= MaxBatches) {
+            return ORBIS_AJM_ERROR_OUT_OF_MEMORY;
+        }
+        // Every batch gets a new id. Games wait for a batch again after they already got it, for
+        // example whenever a sound ends. With a reused id, that wait would take the batch of another
+        // sound, which then stays silent until the same id happens to come back.
+        do {
+            ++last_batch_id;
+        } while (last_batch_id == 0 || batches.contains(last_batch_id));
+        batch_info->id = last_batch_id;
+        batches.emplace(batch_info->id, batch_info);
     }
-    if (!batch_id.has_value()) {
-        return ORBIS_AJM_ERROR_OUT_OF_MEMORY;
-    }
-    *out_batch_id = batch_id.value();
-    batch_info->id = *out_batch_id;
+    *out_batch_id = batch_info->id;
 
     if (!batch_info->jobs.empty()) {
         batch_queue.EmplaceWait(batch_info);

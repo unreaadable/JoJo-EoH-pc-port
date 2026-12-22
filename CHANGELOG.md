@@ -2,6 +2,7 @@
 
 ## 0.4.5 (testing)
 
+- Fixed character voices cutting out in battles and coming back late, most of all in team attacks. A sound asks for each of its pieces under a number, and the port gave out the same numbers again right away. A sound that had just ended could then take the piece of another one, which stayed silent until its number came up again.
 - Fixed sound cutting out or arriving late in battles on Windows. While two of the game's threads waited, or while files loaded, they could keep the processor busy and stop everything else, sound included, for tens of milliseconds. They now give way, and the sound comes first, as on the console.
 - Sound effects now start at even intervals and play about 8 ms sooner.
 - Fixed a frame being lost every half second on Windows when playing without a controller.
