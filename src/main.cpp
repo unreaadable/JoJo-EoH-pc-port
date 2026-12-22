@@ -200,6 +200,9 @@ int main(int argc, char* argv[]) {
         Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "config.json");
     EmulatorSettings.Load();
     UserSettings.Load();
+    // The game keeps data below its stack pointer, which Windows overwrites when it handles a
+    // memory fault. Without this, about 1 in 20 starts crashed. Older versions stored it as off.
+    EmulatorSettings.SetRedZonePatchingEnabled(true);
     if (recomp_launcher) {
         EmulatorSettings.SetConfigMode(ConfigMode::Global);
         JoJoLauncher::ConfigureForRecompLauncher();
