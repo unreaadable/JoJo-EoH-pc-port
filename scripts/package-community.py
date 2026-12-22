@@ -24,6 +24,7 @@ def main():
         "steam_appid.txt": ROOT / "steam_appid.txt",
         "LICENSE": ROOT / "LICENSE",
         "CHANGELOG.md": ROOT / "CHANGELOG.md",
+        "HOW TO PLAY.txt": ROOT / "src/dist/how-to-play.txt",
     }
     files.update({name: args.runtime_dir / name for name in RUNTIME_FILES})
     files.update({f"LICENSES/{path.name}": path for path in (ROOT / "LICENSES").glob("*.txt")})
@@ -35,18 +36,6 @@ def main():
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name, path in files.items():
             archive.write(path, name)
-        archive.writestr("README.txt", """JoJo EoH PC Community Edition
-
-Run JoJo EoH.exe and place your own decrypted CUSA04909 game files in
-game_data/CUSA04909/ with eboot.bin and sce_sys directly inside. The European
-version (CUSA04909) is recommended for now. CUSA02631 and CUSA03027 are accepted
-for testing, in a folder with that name.
-
-With RecompLauncher, select the decrypted game folder in Easy Setup.
-Steam is used for online features. Vulkan 1.3 compatible graphics are required.
-
-Source: https://github.com/unreaadable/JoJo-EoH-pc-port
-""")
     print(output.resolve())
 
 

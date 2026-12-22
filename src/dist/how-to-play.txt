@@ -1,0 +1,30 @@
+JoJo EoH PC Community Edition
+
+HOW TO OPEN THE LAUNCHER
+
+Windows
+  1. Extract the whole ZIP to a normal folder, such as D:\Games\JoJo EoH.
+     Don't run it from inside the ZIP.
+  2. Double-click "JoJo EoH.exe". The launcher opens.
+  3. If it says "Game files not found", click "Open this folder" and copy your
+     own decrypted game there. eboot.bin and sce_sys must be directly inside.
+  4. Choose your settings and click LAUNCH GAME.
+
+Linux
+  1. Extract the tarball and run AppRun, or make the AppImage executable and
+     run it. The launcher opens.
+  2. Follow steps 3 and 4 above.
+
+To change a setting later, close the game and open the launcher again.
+
+RECOMPLAUNCHER
+  Select your decrypted game folder in Easy Setup and press Play. The game
+  starts directly. The same settings are on the game's page in RecompLauncher.
+
+GOOD TO KNOW
+  The European version (CUSA04909) is recommended for now. CUSA02631 and
+  CUSA03027 are accepted for testing, in game_data/ under their own ID.
+  Steam is only needed to play online. Vulkan 1.3 graphics are required.
+  No game files are included.
+
+Help and source: https://github.com/unreaadable/JoJo-EoH-pc-port

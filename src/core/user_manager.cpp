@@ -136,6 +136,21 @@ TransferOption AskMigrationOption() {
     return user_choice;
 }
 
+static bool HasOldSavesOrTrophies() {
+    const auto user_dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir);
+    std::error_code ec;
+    const auto old_saves = user_dir / "savedata" / "1";
+    if (fs::is_directory(old_saves, ec) && !fs::is_empty(old_saves, ec)) {
+        return true;
+    }
+    for (const auto& entry : fs::directory_iterator(user_dir / "game_data", ec)) {
+        if (fs::exists(entry.path() / "TrophyFiles", ec)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void MoveFolder(fs::path const& _from, fs::path const& _to) {
     try {
         fs::rename(_from, _to);
@@ -296,7 +311,8 @@ Users UserManager::CreateDefaultUsers() {
             std::filesystem::create_directory(user_dir / "savedata");
             std::filesystem::create_directory(user_dir / "trophy");
             std::filesystem::create_directory(user_dir / "inputs");
-            if (u.user_id == 1000 && !Common::FS::IsRecompLauncher()) {
+            if (u.user_id == 1000 && !Common::FS::IsRecompLauncher() &&
+                HasOldSavesOrTrophies()) {
                 TransferOption user_choice = AskMigrationOption();
                 CheckAndMigrateSaves(user_choice);
                 CheckAndMigrateTrophies(user_choice);

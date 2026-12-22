@@ -4,6 +4,23 @@
 
 This community fork maintains Huboui's JoJo EoH PC port. It focuses on controller compatibility, portable releases and RecompLauncher support. Original project credits and license are retained below.
 
+## How to open the launcher
+
+**Windows**
+
+1. Download the Windows ZIP from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases/latest) and extract all of it to a normal folder, such as `D:\Games\JoJo EoH`.
+2. Double-click **`JoJo EoH.exe`**. The launcher opens.
+3. If it says "Game files not found", click **Open this folder** and copy your own decrypted game there, with `eboot.bin` and `sce_sys` directly inside.
+4. Choose your settings, such as language and button icons, and click **LAUNCH GAME**.
+
+**Linux:** extract the tarball and run `AppRun`, or make the AppImage executable and run it. Then follow steps 3 and 4.
+
+![The launcher, with the LAUNCH GAME button at the bottom left](docs/launcher.png)
+
+To change a setting later, close the game and open the launcher again.
+
+**With RecompLauncher** you don't need this launcher. Select your game folder in Easy Setup and press Play. The same settings are on the game's page there.
+
 ## Community release
 
 Download the Windows x64 ZIP or the Linux portable build from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract the archive to a writable folder. Supply your own legally obtained, decrypted CUSA04909 game files with `eboot.bin` and `sce_sys/` directly inside the game folder. Game files are not included. **The European version (CUSA04909) is recommended for now.** CUSA02631 and CUSA03027 are accepted for testing, in `game_data/` under their own ID, and need people who own them to try them.
@@ -112,10 +129,8 @@ Ensure your dumped game files for `CUSA04909` are placed inside the `game_data` 
 ```text
 JoJo EoH/
 ├── JoJo EoH.exe                     <-- Pre-game Launcher & Game Executable
-├── shadps4.exe                      <-- Direct Emulator Core
 ├── steam_api64.dll                  <-- Steamworks Integration Library
 ├── steam_appid.txt                  <-- Steam AppID Configuration (480)
-├── launcher_config.toml             <-- Launcher & Graphic Settings
 ├── user/                            <-- Save Data, Shaders, and Logs
 └── game_data/
     └── CUSA04909/
@@ -131,8 +146,7 @@ JoJo EoH/
 
 ### 🚀 3. Launching the Game
 
-1. **Make Sure Steam is Running:**
-   * Launch your Steam desktop client and ensure you are logged in.
+1. **Only to play online:** open Steam and log in first. Without Steam the game starts offline.
 2. **Start the Game:**
    * Double-click **`JoJo EoH.exe`**.
 3. **The Pre-Game Launcher will open:**

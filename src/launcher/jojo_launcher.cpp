@@ -709,6 +709,34 @@ static bool CaptureBinding(const SDL_Event& event, Config& cfg) {
 // -------------------------------------------------------------
 // Launcher Main Entry Point
 // -------------------------------------------------------------
+static bool IsGameInstalled(const char* program) {
+    std::error_code ec;
+    return std::filesystem::exists(Common::FS::GetStandaloneGameDir() / "eboot.bin", ec) ||
+           std::filesystem::exists(
+               std::filesystem::path(program).parent_path() / "game_data/CUSA04909/eboot.bin", ec);
+}
+
+static void ShowMissingGame() {
+    const auto folder = Common::FS::GetStandaloneGameDir();
+    const auto name = folder.u8string();
+    const std::string text{name.begin(), name.end()};
+    ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f),
+                       "Game files not found. Copy your decrypted game (eboot.bin, sce_sys, data) into this folder:");
+    ImGui::TextWrapped("%s", text.c_str());
+    if (ImGui::Button("Open this folder")) {
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        if (!SDL_OpenURL(text.c_str())) {
+            LOG_WARNING(Frontend, "Could not open the game folder: {}", SDL_GetError());
+        }
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("LAUNCH GAME unlocks by itself when the files are there.");
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+}
+
 LaunchResult Run(int argc, char* argv[]) {
     LaunchResult result{};
     Config cfg;
@@ -717,6 +745,7 @@ LaunchResult Run(int argc, char* argv[]) {
     auto pad_config = LoadPadConfig();
     bool steam_running = SteamAPI_IsSteamRunning();
     Uint64 refresh_steam = 0;
+    bool game_installed = true;
 
     // Initialize SDL video subsystem for the launcher (skip gamepad enum to start instantly)
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -871,6 +900,7 @@ LaunchResult Run(int argc, char* argv[]) {
         SDL_WaitEventTimeout(nullptr, 16);
         if (SDL_GetTicks() >= refresh_steam) {
             steam_running = SteamAPI_IsSteamRunning();
+            game_installed = game_on_command_line || IsGameInstalled(argv[0]);
             refresh_steam = SDL_GetTicks() + 2000;
         }
         offline = forced_offline || cfg.local_only || !steam_running;
@@ -926,6 +956,10 @@ LaunchResult Run(int argc, char* argv[]) {
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
+
+        if (!game_installed) {
+            ShowMissingGame();
+        }
 
         // Top Navigation Tabs
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(16.0f, 8.0f));
@@ -1292,7 +1326,10 @@ LaunchResult Run(int argc, char* argv[]) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.10f, 0.05f, 0.15f, 1.00f));
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
 
-        if (ImGui::Button("LAUNCH GAME", ImVec2(220, 42))) {
+        ImGui::BeginDisabled(!game_installed);
+        const bool launch = ImGui::Button("LAUNCH GAME", ImVec2(220, 42));
+        ImGui::EndDisabled();
+        if (launch) {
             // Apply all settings directly to EmulatorSettings
             if (cfg.display_mode == "Windowed") {
                 EmulatorSettings.SetFullScreen(false);

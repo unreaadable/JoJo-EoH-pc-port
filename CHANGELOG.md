@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (testing)
 
+- The standalone launcher now says when the game files are missing, shows where they go and opens that folder. Before, it just closed.
+- New standalone installs no longer show a message about old saves that don't exist.
+- Added "HOW TO PLAY.txt" to the downloads.
 - Added a game language setting to both launchers. The European version has English, French, Spanish and Italian.
 - The standalone launcher now also follows the connected controller for the button icons. DualSense, DualShock 4 and DualShock 3 get PlayStation icons, other controllers get Xbox icons. You can still choose them yourself.
 

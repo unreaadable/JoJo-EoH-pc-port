@@ -215,6 +215,7 @@ int main(int argc, char* argv[]) {
     JoJoLauncher::forced_offline = JoJoLauncher::offline;
 
     if (!recomp_launcher && !noLauncher && !waitPid && !addGameFolder && !setAddonFolder) {
+        JoJoLauncher::game_on_command_line = gamePath.has_value() || !gameArgs.empty();
         auto launch_res = JoJoLauncher::Run(argc, argv);
         if (!launch_res.should_launch_game || launch_res.exit_requested) {
             return 0;

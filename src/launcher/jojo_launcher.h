@@ -17,6 +17,9 @@ struct LaunchResult {
 LaunchResult Run(int argc, char* argv[]);
 void ConfigureForRecompLauncher();
 
+// Set when the command line names a game, so the launcher doesn't look for one in game_data
+inline bool game_on_command_line = false;
+
 // Returns active in-game prompt style ("PlayStation", "Xbox", "Keyboard")
 std::string GetActivePromptStyle();
 
