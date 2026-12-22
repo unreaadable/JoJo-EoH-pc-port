@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added Xbox button icons for the game's menus, prompts and battles. RecompLauncher follows the connected controller, and both launchers have a setting to choose.
+- Each sound stream now keeps a short reserve and follows the sound device's clock, so small delays no longer cut sound effects. The log shows when a stream still runs out of sound.
+
 ## 0.4.1 (testing)
 
 - CUSA02631 and CUSA03027 are accepted in Easy Setup and in `game_data/`. They are for testing: nobody has tried them yet, so the European version (CUSA04909) is recommended for now.

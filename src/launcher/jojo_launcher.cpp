@@ -60,6 +60,16 @@ void ConfigureForRecompLauncher() {
             s_active_prompt_style = "PlayStation";
         }
     }
+
+    // A choice in the launcher's settings beats the connected controller
+    std::ifstream file(Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "pad_bindings.json");
+    const auto config = file ? json::parse(file, nullptr, false) : json{};
+    if (config.is_object() && config.contains("icons") && config["icons"].is_string()) {
+        const auto icons = config["icons"].get<std::string>();
+        if (icons == "Xbox" || icons == "PlayStation") {
+            s_active_prompt_style = icons;
+        }
+    }
 }
 
 bool IsPreferKeyboardMouse() {
@@ -83,7 +93,7 @@ struct Config {
     std::string optiscaler_quality = "Quality (1.5x)";  // "Quality (1.5x)", "Balanced (1.7x)", "Performance (2.0x)", "Ultra Performance (3.0x)"
 
     std::string active_input_device = "Gamepad"; // "Gamepad", "Keyboard & Mouse"
-    std::string prompt_style = "PlayStation";    // "PlayStation", "Xbox", "Keyboard"
+    std::string prompt_style = "PlayStation";    // "PlayStation", "Xbox"
 
     std::map<std::string, std::string> keybindings = {
         {"cross", "n"},
@@ -1025,13 +1035,11 @@ LaunchResult Run(int argc, char* argv[]) {
             }
 
             // Dynamic In-Game Button Prompts
-            const char* prompt_styles[] = {"PlayStation (Triangle / Circle / Cross / Square)", "Xbox (Y B A X)", "Keyboard & Mouse"};
-            int current_prompt = 0;
-            if (cfg.prompt_style == "Xbox") current_prompt = 1;
-            else if (cfg.prompt_style == "Keyboard" || cfg.prompt_style == "Keyboard & Mouse") current_prompt = 2;
+            const char* prompt_styles[] = {"PlayStation (Triangle / Circle / Cross / Square)", "Xbox (Y B A X)"};
+            int current_prompt = cfg.prompt_style == "Xbox" ? 1 : 0;
 
-            if (ImGui::Combo("Dynamic Button Prompts", &current_prompt, prompt_styles, IM_ARRAYSIZE(prompt_styles))) {
-                cfg.prompt_style = (current_prompt == 1) ? "Xbox" : (current_prompt == 2) ? "Keyboard" : "PlayStation";
+            if (ImGui::Combo("Button icons in the game", &current_prompt, prompt_styles, IM_ARRAYSIZE(prompt_styles))) {
+                cfg.prompt_style = (current_prompt == 1) ? "Xbox" : "PlayStation";
                 s_active_prompt_style = cfg.prompt_style;
                 SaveConfig(cfg);
             }

@@ -1231,6 +1231,8 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
                src/video_core/texture_cache/blit_helper.h
                src/video_core/texture_cache/host_compatibility.cpp
                src/video_core/texture_cache/host_compatibility.h
+               src/video_core/texture_cache/button_icons.cpp
+               src/video_core/texture_cache/button_icons.h
                src/video_core/texture_cache/image.cpp
                src/video_core/texture_cache/image.h
                src/video_core/texture_cache/image_info.cpp
@@ -1532,6 +1534,10 @@ cmrc_add_resource_library(embedded-resources
         src/resources/big_picture/settings.png
         src/resources/big_picture/trophy.png
         src/resources/bronze.png
+        src/resources/button_icons/face.bc3
+        src/resources/button_icons/menu.bc3
+        src/resources/button_icons/shoulders.bc3
+        src/resources/button_icons/stick.bc3
         src/resources/gold.png
         src/resources/platinum.png
         src/resources/shadps4.png

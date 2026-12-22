@@ -151,7 +151,12 @@
         "keys/axis_right_x_plus": "\"L\""
       }
     },
-{"id": "button_cross", "label": "Cross button", "group": "Controls", "defaults": {"buttons/cross": "\"Cross\""}, "in": "pad", "choices": [
+{"id": "button_icons", "label": "Button icons", "group": "Controls", "defaults": {"icons": "\"Auto\""}, "in": "pad", "choices": [
+      {"label": "Same as controller", "set": {"icons": "\"Auto\""}},
+      {"label": "PlayStation", "set": {"icons": "\"PlayStation\""}},
+      {"label": "Xbox", "set": {"icons": "\"Xbox\""}}
+    ]},
+    {"id": "button_cross", "label": "Cross button", "group": "Controls", "defaults": {"buttons/cross": "\"Cross\""}, "in": "pad", "choices": [
       {"label": "Cross", "set": {"buttons/cross": "\"Cross\""}},
       {"label": "Circle", "set": {"buttons/cross": "\"Circle\""}},
       {"label": "Square", "set": {"buttons/cross": "\"Square\""}},
