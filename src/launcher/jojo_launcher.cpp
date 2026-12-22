@@ -39,6 +39,7 @@
 #include "core/file_format/trp.h"
 #include "imgui/big_picture/imgui_impl_sdl3_big_picture.h"
 #include "imgui/big_picture/imgui_impl_sdlrenderer3.h"
+#include "input/input_handler.h"
 
 namespace JoJoLauncher {
 
@@ -95,7 +96,7 @@ struct Config {
         {"r2", "o"},
         {"l3", "x"},
         {"r3", "m"},
-        {"options", "return"},
+        {"options", "enter"},
         {"touchpad", "space"},
         {"pad_up", "up"},
         {"pad_down", "down"},
@@ -118,6 +119,24 @@ struct Config {
 static std::filesystem::path GetConfigPath() {
     auto user_dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir);
     return user_dir / "launcher_config.json";
+}
+
+static std::string FindBindingName(u32 code) {
+    if (code == SDL_UNMAPPED) {
+        return {};
+    }
+    const auto it = std::ranges::find_if(Input::string_to_keyboard_key_map,
+                                         [code](const auto& entry) { return entry.second == code; });
+    return it != Input::string_to_keyboard_key_map.end() ? it->first : std::string{};
+}
+
+static std::string NormalizeBindingName(const std::string& name) {
+    if (Input::string_to_keyboard_key_map.contains(name)) {
+        return name;
+    }
+    const SDL_Keycode code = SDL_GetKeyFromName(name.c_str());
+    const std::string binding = code != SDLK_UNKNOWN ? FindBindingName(code) : std::string{};
+    return binding.empty() ? name : binding;
 }
 
 static void LoadConfig(Config& cfg) {
@@ -159,7 +178,7 @@ static void LoadConfig(Config& cfg) {
             if (c.contains("prompt_style")) cfg.prompt_style = c["prompt_style"].get<std::string>();
             if (c.contains("keybindings") && c["keybindings"].is_object()) {
                 for (auto& [k, v] : c["keybindings"].items()) {
-                    cfg.keybindings[k] = v.get<std::string>();
+                    cfg.keybindings[k] = NormalizeBindingName(v.get<std::string>());
                 }
             }
         }
@@ -626,41 +645,31 @@ static const std::vector<RemapEntry> s_remap_actions = {
 
 static std::string s_remapping_action = "";
 
-static std::string KeycodeToBindingName(SDL_Keycode code) {
-    if (code >= SDLK_A && code <= SDLK_Z) {
-        char c = 'a' + (code - SDLK_A);
-        return std::string(1, c);
+static bool CaptureBinding(const SDL_Event& event, Config& cfg) {
+    if (s_remapping_action.empty() ||
+        (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_MOUSE_BUTTON_DOWN &&
+         event.type != SDL_EVENT_MOUSE_WHEEL)) {
+        return false;
     }
-    if (code >= SDLK_0 && code <= SDLK_9) {
-        char c = '0' + (code - SDLK_0);
-        return std::string(1, c);
-    }
-    switch (code) {
-    case SDLK_SPACE: return "space";
-    case SDLK_RETURN: return "return";
-    case SDLK_ESCAPE: return "escape";
-    case SDLK_BACKSPACE: return "backspace";
-    case SDLK_TAB: return "tab";
-    case SDLK_LSHIFT: return "lshift";
-    case SDLK_RSHIFT: return "rshift";
-    case SDLK_LCTRL: return "lctrl";
-    case SDLK_RCTRL: return "rctrl";
-    case SDLK_LALT: return "lalt";
-    case SDLK_RALT: return "ralt";
-    case SDLK_UP: return "up";
-    case SDLK_DOWN: return "down";
-    case SDLK_LEFT: return "left";
-    case SDLK_RIGHT: return "right";
-    default: {
-        const char* name = SDL_GetKeyName(code);
-        if (name && std::strlen(name) > 0) {
-            std::string s(name);
-            std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
-            return s;
+    if (event.type == SDL_EVENT_KEY_DOWN) {
+        if (event.key.repeat) {
+            return true;
         }
-        return "space";
+        if (event.key.key == SDLK_ESCAPE) {
+            s_remapping_action.clear();
+            return true;
+        }
     }
+
+    const auto input = Input::InputBinding::GetInputEventFromSDLEvent(event).input;
+    const std::string binding = FindBindingName(input.sdl_id);
+    if (!binding.empty()) {
+        cfg.keybindings[s_remapping_action] = binding;
+        SaveInputConfigFile(cfg);
+        SaveConfig(cfg);
+        s_remapping_action.clear();
     }
+    return true;
 }
 
 // -------------------------------------------------------------
@@ -832,22 +841,14 @@ LaunchResult Run(int argc, char* argv[]) {
         offline = forced_offline || cfg.local_only || !steam_running;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
+            if (CaptureBinding(event, cfg)) {
+                continue;
+            }
             ImGui_ImplSDL3_ProcessEvent(&event);
 
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
                 result.exit_requested = true;
-            }
-
-            // Interactive remapping input interception
-            if (!s_remapping_action.empty() && event.type == SDL_EVENT_KEY_DOWN) {
-                if (event.key.key != SDLK_ESCAPE) {
-                    std::string key_str = KeycodeToBindingName(event.key.key);
-                    cfg.keybindings[s_remapping_action] = key_str;
-                    SaveInputConfigFile(cfg);
-                    SaveConfig(cfg);
-                }
-                s_remapping_action = "";
             }
         }
 
@@ -1035,12 +1036,12 @@ LaunchResult Run(int argc, char* argv[]) {
             }
 
             ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "INTERACTIVE KEYBOARD & MOUSE REMAPPER");
-            ImGui::TextDisabled("Click any binding to rebind it. Press any keyboard key to assign.");
+            ImGui::TextDisabled("Click any binding to rebind it. Press a key, a mouse button or scroll the wheel to assign.");
 
             if (!s_remapping_action.empty()) {
                 ImGui::Spacing();
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.85f, 0.20f, 1.0f));
-                ImGui::Text(">> Press any key to bind to: [%s]  (Press ESC to cancel) <<", s_remapping_action.c_str());
+                ImGui::Text(">> Press a key or mouse button to bind to: [%s]  (Press ESC to cancel) <<", s_remapping_action.c_str());
                 ImGui::PopStyleColor();
                 ImGui::Spacing();
             }

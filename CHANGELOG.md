@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed numpad, Enter and symbol keys not working after being rebound in the launcher. Saved bindings are converted automatically.
+- Fixed the default keyboard binding for Options/Start.
+- Added mouse button and mouse wheel rebinding to the launcher.
+
 ## 0.3.1
 
 - Added portable Linux packaging and fixed Linux compilation of Steamworks and HTTP integration.
