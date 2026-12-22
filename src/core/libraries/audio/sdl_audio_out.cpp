@@ -36,9 +36,14 @@ constexpr u64 VOLUME_CHECK_INTERVAL_US = 50000; // Check every 50ms
 constexpr u64 UNDERRUN_REPORT_INTERVAL_US = 10000000;
 
 // Queue management
+constexpr u32 RESERVE_MS = 12;
 constexpr u32 MAX_EXTRA_BUFFERS = 3;
 constexpr u32 MAX_QUEUE_MULTIPLIER = 4;
 constexpr int DEFAULT_DEVICE_FRAMES = 512;
+constexpr u64 LONGEST_DELAY_US = 100000; // Longer ones are the game loading or pausing
+constexpr u64 CALM_TIME_US = 30000000;   // The reserve shrinks after this long without need
+constexpr double QUEUE_AVERAGE_S = 0.5;  // Evens out the device taking a whole buffer at a time
+constexpr double QUEUE_CORRECTION_S = 2.0;
 // Memory alignment for SIMD
 constexpr size_t AUDIO_BUFFER_ALIGNMENT = 32;
 
@@ -86,20 +91,40 @@ public:
 
         UpdateVolumeIfChanged();
         const u64 current_time = Kernel::sceKernelGetProcessTime();
-        ReportUnderruns(current_time);
         convert(ptr, internal_buffer, buffer_frames, nullptr);
-        FillReserve();
+        KeepReserve(current_time);
 
         if (!SDL_PutAudioStreamData(stream, internal_buffer, internal_buffer_size)) [[unlikely]] {
             LOG_ERROR(Lib_AudioOut, "Failed to output to SDL audio stream: {}", SDL_GetError());
         }
 
         last_output_time.store(current_time, std::memory_order_release);
-        WaitForDevice();
     }
 
     bool PacesOutput() const override {
         return stream != nullptr;
+    }
+
+    // Sound is never dropped or played faster: only the pace at which the game makes it changes.
+    std::chrono::nanoseconds NextInterval() override {
+        const double target = QueueTarget();
+        const double queued = SDL_GetAudioStreamQueued(stream) / bytes_per_frame;
+        average_queue += (queued - average_queue) * buffer_frames / (sample_rate * QUEUE_AVERAGE_S);
+
+        // Below half of the reserve, refill it quickly before the next delay.
+        if (queued < buffer_frames + reserve_frames / 2) {
+            refilling = true;
+        } else if (refilling && queued >= target) {
+            refilling = false;
+            average_queue = target;
+        }
+
+        const double change =
+            refilling ? -0.25
+                      : std::clamp((average_queue - target) / (sample_rate * QUEUE_CORRECTION_S),
+                                   -0.05, 0.05);
+        return std::chrono::nanoseconds(
+            static_cast<s64>(1e9 * buffer_frames / sample_rate * (1.0 + change)));
     }
 
     void SetVolume(const std::array<int, 8>& ch_volumes) override {
@@ -141,9 +166,6 @@ public:
 
 private:
     bool Initialize(OrbisAudioOutPort type) {
-        // Calculate timing parameters
-        period_us = (1000000ULL * buffer_frames + sample_rate / 2) / sample_rate;
-
         // Allocate aligned internal buffer for SIMD operations
         internal_buffer_size = buffer_frames * sizeof(float) * num_channels;
 
@@ -222,53 +244,64 @@ private:
     }
 
     // Logs how often the sound ran dry, so it can be seen in a player's log.
-    void ReportUnderruns(u64 current_time) {
-        if (last_report_time == 0) {
-            last_report_time = current_time;
-            underruns.store(0, std::memory_order_relaxed);
-        }
+    void ReportUnderruns(u64 current_time, u32 new_underruns) {
+        unreported_underruns += new_underruns;
         if (current_time - last_report_time < UNDERRUN_REPORT_INTERVAL_US) {
             return;
         }
         last_report_time = current_time;
-        const u32 count = underruns.exchange(0, std::memory_order_relaxed);
-        if (count > 0) {
+        if (unreported_underruns > 0) {
             LOG_WARNING(Lib_AudioOut, "{} port ran out of sound {} times in the last 10 seconds",
-                        port_name, count);
+                        port_name, unreported_underruns);
+            unreported_underruns = 0;
         }
     }
 
-    // Starts the stream with some silence in reserve, and again if it ever runs dry, so that a
-    // late buffer from the game doesn't cut the sound every time.
-    void FillReserve() {
-        const int queued = SDL_GetAudioStreamQueued(stream);
-        if (queued >= static_cast<int>(max_queued_bytes)) [[unlikely]] {
+    // Keeps some sound ready, so that a late buffer from the game isn't heard.
+    void KeepReserve(u64 current_time) {
+        const u32 queued = SDL_GetAudioStreamQueued(stream) / bytes_per_frame;
+        const u32 new_underruns = underruns.exchange(0, std::memory_order_relaxed);
+        const u64 delay = current_time - last_output_time.load(std::memory_order_relaxed);
+        if (!started) {
+            started = true;
+            PutSilence(QueueTarget() - buffer_frames);
+            calm_since = last_report_time = current_time;
+            return;
+        }
+
+        ReportUnderruns(current_time, new_underruns);
+        if (queued >= max_queued_frames) [[unlikely]] {
             // Only happens when the device stopped playing, such as when it was unplugged.
-            LOG_WARNING(Lib_AudioOut, "{} port: the audio device stopped, dropping {} bytes",
+            LOG_WARNING(Lib_AudioOut, "{} port: the audio device stopped, dropping {} frames",
                         port_name, queued);
             SDL_ClearAudioStream(stream);
-        } else if (queued > 0) {
-            return;
-        } else if (started) {
-            // The delay was longer than the reserve, so keep a little more from now on.
-            reserve_bytes = std::min(reserve_bytes + device_bytes, max_reserve_bytes);
+            PutSilence(QueueTarget() - buffer_frames);
+        } else if (new_underruns > 0 && queued < buffer_frames) {
+            // One longer gap is heard less than several short ones.
+            PutSilence(device_frames);
+            if (delay < LONGEST_DELAY_US) {
+                // The delay was longer than the reserve, so keep more for a while.
+                reserve_frames = std::min(reserve_frames + device_frames, max_reserve_frames);
+            }
         }
-        started = true;
-        const std::vector<u8> silence(reserve_bytes);
+
+        if (refilling) {
+            calm_since = current_time;
+        } else if (current_time - calm_since >= CALM_TIME_US) {
+            reserve_frames = std::max(reserve_frames - device_frames, min_reserve_frames);
+            calm_since = current_time;
+        }
+    }
+
+    void PutSilence(u32 frames) {
+        const std::vector<u8> silence(frames * bytes_per_frame);
         SDL_PutAudioStreamData(stream, silence.data(), static_cast<int>(silence.size()));
     }
 
-    // Keeps the queue at the reserve by following the device's own clock. Sound is never dropped
-    // to catch up.
-    void WaitForDevice() {
-        const int excess =
-            SDL_GetAudioStreamQueued(stream) - static_cast<int>(reserve_bytes + internal_buffer_size);
-        if (excess <= 0) {
-            return;
-        }
-        const u64 excess_us = 1000000ULL * (excess / bytes_per_frame) / sample_rate;
-        Common::AccurateSleep(std::chrono::microseconds(std::min(excess_us, period_us * 2)), nullptr,
-                              false);
+    // The average queue, right after a buffer is added, that leaves the reserve untouched when the
+    // device takes its next buffer.
+    u32 QueueTarget() const {
+        return reserve_frames + device_frames / 2 + buffer_frames;
     }
 
     bool OpenDevice(OrbisAudioOutPort type) {
@@ -511,24 +544,28 @@ private:
     }
 
     void CalculateReserve() {
-        SDL_AudioSpec discard;
-        int device_frames = 0;
-        if (!SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream), &discard, &device_frames) ||
-            device_frames <= 0) {
+        SDL_AudioSpec spec{};
+        int frames = 0;
+        if (!SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream), &spec, &frames) ||
+            frames <= 0 || spec.freq <= 0) {
             LOG_WARNING(Lib_AudioOut, "Failed to get SDL buffer size: {}", SDL_GetError());
-            device_frames = DEFAULT_DEVICE_FRAMES;
+            frames = DEFAULT_DEVICE_FRAMES;
+            spec.freq = sample_rate;
         }
 
-        // The device takes a whole buffer at once, so keep one for that and another for delays.
         bytes_per_frame = internal_buffer_size / buffer_frames;
-        const u32 reserve_frames = device_frames * 2 + buffer_frames;
-        device_bytes = device_frames * bytes_per_frame;
-        reserve_bytes = reserve_frames * bytes_per_frame;
-        max_reserve_bytes = reserve_bytes + device_bytes * MAX_EXTRA_BUFFERS;
-        max_queued_bytes = max_reserve_bytes * MAX_QUEUE_MULTIPLIER;
+        device_frames = static_cast<u32>(u64(frames) * sample_rate / spec.freq);
+        // Devices with large buffers also ask for them at less regular times.
+        min_reserve_frames = std::max(sample_rate * RESERVE_MS / 1000, device_frames);
+        // Delays are common while the game starts, so begin with more.
+        reserve_frames = min_reserve_frames + device_frames;
+        max_reserve_frames = min_reserve_frames + device_frames * MAX_EXTRA_BUFFERS;
+        max_queued_frames =
+            (max_reserve_frames + device_frames + buffer_frames) * MAX_QUEUE_MULTIPLIER;
+        average_queue = QueueTarget();
 
-        LOG_INFO(Lib_AudioOut, "{} port: {} frames in reserve (device buffer: {} frames)", port_name,
-                 reserve_frames, device_frames);
+        LOG_INFO(Lib_AudioOut, "{} port: {} to {} frames in reserve (device buffer: {} frames)",
+                 port_name, min_reserve_frames, max_reserve_frames, device_frames);
     }
 
     using ConverterFunc = void (*)(const void* src, void* dst, u32 frames, const float* volumes);
@@ -665,7 +702,6 @@ private:
     bool ps4_downmix{false};
     const std::array<int, 8> channel_layout;
 
-    alignas(64) u64 period_us{0};
     alignas(64) std::atomic<u64> last_output_time{0};
     u64 last_volume_check_time{0};
     u64 last_report_time{0};
@@ -686,11 +722,16 @@ private:
     // SDL audio stream
     SDL_AudioStream* stream{nullptr};
     u32 bytes_per_frame{0};
-    u32 device_bytes{0};
-    u32 reserve_bytes{0};
-    u32 max_reserve_bytes{0};
+    u32 device_frames{0};
+    u32 reserve_frames{0};
+    u32 min_reserve_frames{0};
+    u32 max_reserve_frames{0};
+    u32 max_queued_frames{0};
+    u32 unreported_underruns{0};
+    u64 calm_since{0};
+    double average_queue{0.0};
+    bool refilling{false};
     bool started{false};
-    u32 max_queued_bytes{0};
 };
 
 std::unique_ptr<PortBackend> SDLAudioOut::Open(PortOut& port) {

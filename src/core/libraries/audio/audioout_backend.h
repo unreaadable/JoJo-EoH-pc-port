@@ -3,6 +3,10 @@
 
 #pragma once
 
+#include <array>
+#include <chrono>
+#include <memory>
+
 namespace Libraries::AudioOut {
 
 struct PortOut;
@@ -17,9 +21,14 @@ public:
 
     virtual void SetVolume(const std::array<int, 8>& ch_volumes) = 0;
 
-    /// True when Output waits for the audio device itself.
+    /// True when NextInterval follows the audio device's own clock.
     virtual bool PacesOutput() const {
         return false;
+    }
+
+    /// How long to wait between the last Output and the next one.
+    virtual std::chrono::nanoseconds NextInterval() {
+        return {};
     }
 };
 

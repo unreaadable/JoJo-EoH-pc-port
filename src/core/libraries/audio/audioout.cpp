@@ -162,19 +162,49 @@ void AdjustVol() {
     }
 }
 
+// Takes the game's buffers at even intervals, as the console does. The game prepares one buffer of
+// sound per interval, so uneven intervals make its effects start at uneven times.
+static void PacedOutput(PortOut& port, const std::stop_token& stop) {
+    using Clock = std::chrono::steady_clock;
+    auto next = Clock::now();
+    while (true) {
+        if (const auto wait = next - Clock::now(); wait > wait.zero()) {
+            Common::AccurateSleep(wait, nullptr, false);
+        }
+
+        std::chrono::nanoseconds interval;
+        {
+            std::unique_lock lock{port.mutex};
+            port.output_cv.wait(lock, stop, [&] { return port.output_ready || port.closing; });
+            if (port.closing || stop.stop_requested()) {
+                return;
+            }
+            port.impl->Output(port.output_buffer);
+            port.output_ready = false;
+            port.last_output_time = Kernel::sceKernelGetProcessTime();
+            interval = port.impl->NextInterval();
+        }
+        port.output_cv.notify_all();
+
+        // After a delay, don't take the missed buffers all at once: the game couldn't prepare them.
+        next = std::max(next + interval, Clock::now() + interval * 3 / 4);
+    }
+}
+
 static void AudioOutputThread(std::shared_ptr<PortOut> port, const std::stop_token& stop) {
     {
         const auto thread_name = fmt::format("shadPS4:AudioOutputThread:{}", fmt::ptr(port.get()));
         Common::SetCurrentThreadName(thread_name.c_str());
     }
+    // Like the game's own sound threads
+    Common::SetCurrentThreadPriority(Common::ThreadPriority::VeryHigh);
 
-    // A backend that follows the device's clock needs buffers slightly early to stay in charge.
-    auto interval =
-        std::chrono::nanoseconds(1000000000ULL * port->buffer_frames / port->sample_rate);
     if (port->impl && port->impl->PacesOutput()) {
-        interval = interval * 15 / 16;
+        PacedOutput(*port, stop);
     }
-    Common::AccurateTimer timer(interval);
+
+    Common::AccurateTimer timer(
+        std::chrono::nanoseconds(1000000000ULL * port->buffer_frames / port->sample_rate));
 
     while (true) {
         timer.Start();
@@ -590,6 +620,7 @@ s32 PS4_SYSV_ABI sceAudioOutOutput(s32 handle, void* ptr) {
             samples_sent = port->buffer_frames * port->format_info.num_channels;
         }
     }
+    port->output_cv.notify_all();
 
     return samples_sent;
 }
@@ -693,6 +724,7 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
         if (param[i].ptr != nullptr) {
             std::memcpy(ports[i]->output_buffer, param[i].ptr, ports[i]->BufferSize());
             ports[i]->output_ready = true;
+            ports[i]->output_cv.notify_all();
         }
     }
 
