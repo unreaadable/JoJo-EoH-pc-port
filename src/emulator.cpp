@@ -662,7 +662,7 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     }
 
     // Auto-mount extracted DLC folders from game directory
-    const std::filesystem::path dlcTargetDir = std::filesystem::current_path() / "game_data" / "CUSA04909";
+    const std::filesystem::path dlcTargetDir = Common::FS::GetStandaloneGameDir();
     std::vector<std::filesystem::path> dlcScanDirs;
     if (std::filesystem::exists(game_folder)) {
         dlcScanDirs.push_back(game_folder);

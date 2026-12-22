@@ -253,7 +253,7 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    const std::filesystem::path defaultGamePath = std::filesystem::current_path() / "game_data/CUSA04909/eboot.bin";
+    const std::filesystem::path defaultGamePath = Common::FS::GetStandaloneGameDir() / "eboot.bin";
     if (!gamePath.has_value()) {
         if (!gameArgs.empty()) {
             gamePath = gameArgs.front();
@@ -261,11 +261,8 @@ int main(int argc, char* argv[]) {
         } else if (std::filesystem::exists(defaultGamePath)) {
             gamePath = defaultGamePath.string();
         } else {
-            auto rel_path = std::filesystem::current_path() / "game_data/CUSA04909/eboot.bin";
             auto exe_rel_path = std::filesystem::path(argv[0]).parent_path() / "game_data/CUSA04909/eboot.bin";
-            if (std::filesystem::exists(rel_path)) {
-                gamePath = rel_path.string();
-            } else if (std::filesystem::exists(exe_rel_path)) {
+            if (std::filesystem::exists(exe_rel_path)) {
                 gamePath = exe_rel_path.string();
             } else {
                 gamePath = defaultGamePath.string();
@@ -273,8 +270,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // Auto-detect and mount extracted DLC folders from game_data/CUSA04909
-    const std::filesystem::path dlcSearchDir = std::filesystem::current_path() / "game_data/CUSA04909";
+    // Auto-detect and mount extracted DLC folders from the game folder
+    const std::filesystem::path dlcSearchDir = Common::FS::GetStandaloneGameDir();
     if (!recomp_launcher && std::filesystem::exists(dlcSearchDir)) {
         int dlcIndex = 0;
         std::error_code ec;

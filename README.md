@@ -6,7 +6,7 @@ This community fork maintains Huboui's JoJo EoH PC port. It focuses on controlle
 
 ## Community release
 
-Download the Windows x64 ZIP or the Linux portable build from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract the archive to a writable folder. Supply your own legally obtained, decrypted CUSA04909 game files with `eboot.bin` and `sce_sys/` directly inside the game folder. Game files are not included.
+Download the Windows x64 ZIP or the Linux portable build from [Releases](https://github.com/unreaadable/JoJo-EoH-pc-port/releases). Extract the archive to a writable folder. Supply your own legally obtained, decrypted CUSA04909 game files with `eboot.bin` and `sce_sys/` directly inside the game folder. Game files are not included. CUSA02631 and CUSA03027 are also accepted, in `game_data/` under their own ID, but have not been tested.
 
 For RecompLauncher, select that folder in Easy Setup. The game starts directly and uses the launcher's managed data directory. Standalone Windows startup uses `JoJo EoH.exe`. On Linux, run `AppRun` from the extracted folder or use the AppImage. Linux gameplay and multiplayer still need hardware verification.
 

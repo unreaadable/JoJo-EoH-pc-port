@@ -12,10 +12,10 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your decrypted JoJo's Bizarre Adventure: Eyes of Heaven PS4 folder (CUSA04909)",
+      "label": "Your decrypted JoJo's Bizarre Adventure: Eyes of Heaven PS4 folder (CUSA04909, CUSA02631 or CUSA03027)",
       "help": "Select the folder containing eboot.bin and sce_sys/param.sfo.",
       "formats": [{ "type": "folder" }],
-      "check": { "file": "eboot.bin", "ids": ["CUSA04909"] }
+      "check": { "file": "eboot.bin", "ids": ["CUSA04909", "CUSA02631", "CUSA03027"] }
     }
   ],
   "start": {

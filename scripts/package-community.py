@@ -38,7 +38,8 @@ def main():
         archive.writestr("README.txt", """JoJo EoH PC Community Edition
 
 Run JoJo EoH.exe and place your own decrypted CUSA04909 game files in
-game_data/CUSA04909/ with eboot.bin and sce_sys directly inside.
+game_data/CUSA04909/ with eboot.bin and sce_sys directly inside. CUSA02631 and CUSA03027 are also
+accepted, in a folder with that name, but are untested.
 
 With RecompLauncher, select the decrypted game folder in Easy Setup.
 Steam is used for online features. Vulkan 1.3 compatible graphics are required.

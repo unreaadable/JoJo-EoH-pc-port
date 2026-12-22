@@ -92,6 +92,17 @@ bool IsRecompLauncher() {
     return value && std::string_view(value) == "1";
 }
 
+std::filesystem::path GetStandaloneGameDir() {
+    const auto root = std::filesystem::current_path() / "game_data";
+    for (const char* id : {"CUSA04909", "CUSA02631", "CUSA03027"}) {
+        std::error_code ec;
+        if (std::filesystem::exists(root / id / "eboot.bin", ec)) {
+            return root / id;
+        }
+    }
+    return root / "CUSA04909";
+}
+
 static auto UserPaths = [] {
     // Try the portable user directory first.
     auto user_dir = std::filesystem::current_path() / PORTABLE_DIR;

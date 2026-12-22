@@ -82,6 +82,10 @@ constexpr auto LOG_FILE = "shad_log.txt";
 
 [[nodiscard]] bool IsRecompLauncher();
 
+// The folder in game_data with the player's copy: the first supported title ID that has an
+// eboot.bin, or CUSA04909 when there is none.
+[[nodiscard]] std::filesystem::path GetStandaloneGameDir();
+
 /**
  * Gets the filesystem path associated with the PathType enum.
  *

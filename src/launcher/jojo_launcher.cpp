@@ -283,7 +283,7 @@ static void SaveInputConfigFile(const Config& cfg) {
     std::filesystem::create_directories(input_dir, ec);
 
     std::stringstream ss;
-    ss << "# JoJo's Bizarre Adventure: Eyes of Heaven (CUSA04909) Input Configuration\n";
+    ss << "# JoJo's Bizarre Adventure: Eyes of Heaven Input Configuration\n";
     ss << "# Generated automatically by JoJo EoH Standalone Launcher\n\n";
 
     for (const auto& [btn, key] : cfg.keybindings) {
@@ -439,11 +439,22 @@ static void UpdateOptiScalerIni(const Config& cfg) {
     }
 }
 
+// The trophy set ID differs between game versions, so it's read from the player's copy.
+static std::string GetTrophySetId() {
+    std::ifstream file(Common::FS::GetStandaloneGameDir() / "sce_sys/npbind.dat", std::ios::binary);
+    const std::string data{std::istreambuf_iterator<char>(file), {}};
+    const auto pos = data.find("NPWR");
+    if (pos != std::string::npos && pos + 12 <= data.size() && data[pos + 9] == '_') {
+        return data.substr(pos, 12);
+    }
+    return "NPWR09694_00";
+}
+
 static void TrophyLoaderWorker() {
     std::vector<TrophyItem> items;
-    const std::string np_comm_id = "NPWR09694_00";
+    const std::string np_comm_id = GetTrophySetId();
     const auto trophy_dir = Common::FS::GetUserPath(Common::FS::PathType::TrophyDir) / np_comm_id;
-    const auto trp_path = std::filesystem::current_path() / "game_data/CUSA04909/sce_sys/trophy/trophy00.trp";
+    const auto trp_path = Common::FS::GetStandaloneGameDir() / "sce_sys/trophy/trophy00.trp";
     const auto cache_file = trophy_dir / "trophies_cache.json";
 
     // 1. Extract TRP if needed
@@ -708,7 +719,7 @@ LaunchResult Run(int argc, char* argv[]) {
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
     // Set high-res JoJo Eyes of Heaven icon for launcher window and taskbar
-    const std::filesystem::path icon_path = std::filesystem::current_path() / "game_data" / "CUSA04909" / "sce_sys" / "icon0.png";
+    const std::filesystem::path icon_path = Common::FS::GetStandaloneGameDir() / "sce_sys/icon0.png";
     if (std::filesystem::exists(icon_path)) {
         std::ifstream file(icon_path, std::ios::binary | std::ios::ate);
         if (file.is_open()) {
@@ -754,7 +765,7 @@ LaunchResult Run(int argc, char* argv[]) {
     const std::vector<std::filesystem::path> bg_candidates = {
         "launcher_bg.png",
         "launcher_bg.jpg",
-        "game_data/CUSA04909/sce_sys/pic0.png"
+        Common::FS::GetStandaloneGameDir() / "sce_sys/pic0.png"
     };
     for (const auto& p : bg_candidates) {
         if (std::filesystem::exists(p)) {
@@ -767,7 +778,7 @@ LaunchResult Run(int argc, char* argv[]) {
     SDL_Texture* cover_art = nullptr;
     const std::vector<std::filesystem::path> cover_candidates = {
         "launcher_bg.png",
-        "game_data/CUSA04909/sce_sys/icon0.png"
+        Common::FS::GetStandaloneGameDir() / "sce_sys/icon0.png"
     };
     for (const auto& p : cover_candidates) {
         if (std::filesystem::exists(p)) {
@@ -1221,8 +1232,11 @@ LaunchResult Run(int argc, char* argv[]) {
 
             ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "SYSTEM & TITLE INFORMATION");
             ImGui::Text("Game Title: JoJo's Bizarre Adventure: Eyes of Heaven");
-            ImGui::Text("Title ID:   CUSA04909");
-            ImGui::Text("NPCommID:   NPWR09694_00");
+            static const std::string title_id =
+                Common::FS::GetStandaloneGameDir().filename().string();
+            static const std::string trophy_id = GetTrophySetId();
+            ImGui::Text("Title ID:   %s", title_id.c_str());
+            ImGui::Text("NPCommID:   %s", trophy_id.c_str());
             ImGui::Text("Binary:     JoJo EoH.exe / shadps4.exe");
         }
 

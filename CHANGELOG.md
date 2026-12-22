@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CUSA02631 and CUSA03027 are accepted in Easy Setup and in `game_data/`. They have not been tested yet.
+
 ## 0.4.0
 
 - Fixed numpad, Enter and symbol keys not working after being rebound in the launcher. Saved bindings are converted automatically.
