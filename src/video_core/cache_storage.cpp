@@ -152,8 +152,22 @@ bool WriteVector(const BlobType type, std::filesystem::path&& path_, std::vector
                 }
             } else {
                 using namespace Common::FS;
-                const auto file = IOFile{path, FileAccessMode::Create};
-                file.Write(v);
+                // Rename a finished file into place, so closing the game midway leaves no broken one
+                auto temp{path};
+                temp += ".tmp";
+                bool written{};
+                {
+                    const auto file = IOFile{temp, FileAccessMode::Create};
+                    written = file.IsOpen() && file.Write(v) == v.size();
+                }
+                std::error_code ec;
+                if (written) {
+                    std::filesystem::rename(temp, path, ec);
+                }
+                if (!written || ec) {
+                    LOG_WARNING(Render, "Failed to save {}", path.string());
+                    std::filesystem::remove(temp, ec);
+                }
             }
         }};
         std::scoped_lock lock{m_request};
@@ -257,6 +271,25 @@ void DataBase::ForEachBlob(BlobType type, const std::function<void(std::vector<u
             }
         }
     }
+}
+
+bool DataBase::Clear() {
+    if (!opened || EmulatorSettings.IsPipelineCacheArchived()) {
+        return false;
+    }
+
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator{cache_path, ec}) {
+        const auto ext = entry.path().extension();
+        if (ext == ".meta" || ext == ".spv" || ext == ".key" || ext == ".bin" || ext == ".tmp") {
+            std::error_code remove_ec;
+            std::filesystem::remove(entry.path(), remove_ec);
+            if (remove_ec) {
+                return false;
+            }
+        }
+    }
+    return !ec;
 }
 
 void DataBase::FinishPreload() {

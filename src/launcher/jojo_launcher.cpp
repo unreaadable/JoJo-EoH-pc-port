@@ -53,6 +53,9 @@ std::string GetActivePromptStyle() {
 }
 
 void ConfigureForRecompLauncher() {
+    // Older versions stored this as off, although it was meant to be on
+    EmulatorSettings.SetPipelineCacheEnabled(true);
+
     if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD")) {
         if (std::string_view(pad) == "xbox") {
             s_active_prompt_style = "Xbox";
@@ -1001,11 +1004,11 @@ LaunchResult Run(int argc, char* argv[]) {
                 SaveConfig(cfg);
             }
 
-            if (ImGui::Checkbox("Enable Asynchronous Disk Pipeline Caching", &cfg.disk_pipeline_cache)) {
+            if (ImGui::Checkbox("Save shaders to disk", &cfg.disk_pipeline_cache)) {
                 SaveConfig(cfg);
             }
             ImGui::SameLine();
-            ImGui::TextDisabled("(Prevents stutter during Dual Heat Attacks and Stage Transitions)");
+            ImGui::TextDisabled("(Effects you have already seen no longer stutter the next time you play)");
 
             if (ImGui::Checkbox("High CPU Process Scheduling Priority", &cfg.high_cpu_priority)) {
                 SaveConfig(cfg);
@@ -1314,6 +1317,7 @@ LaunchResult Run(int argc, char* argv[]) {
 
             EmulatorSettings.SetFsrEnabled(cfg.fsr_enabled);
             EmulatorSettings.SetRcasEnabled(cfg.rcas_enabled);
+            EmulatorSettings.SetPipelineCacheEnabled(cfg.disk_pipeline_cache);
             EmulatorSettings.SetDiscordRPCEnabled(cfg.enable_discord_rpc);
             UpdateOptiScalerIni(cfg);
 

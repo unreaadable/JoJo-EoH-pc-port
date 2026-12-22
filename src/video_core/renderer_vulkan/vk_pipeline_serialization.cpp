@@ -311,20 +311,27 @@ void PipelineCache::WarmUp() {
     // Check if cache is compatible
     std::vector<u8> profile_data{};
     Storage::DataBase::Instance().Load(Storage::BlobType::ShaderProfile, "profile", profile_data);
-    if (profile_data.empty()) {
+    const auto start_new_cache = [&] {
         Storage::DataBase::Instance().FinishPreload();
 
         profile_data.resize(sizeof(profile));
         std::memcpy(profile_data.data(), &profile, sizeof(profile));
         Storage::DataBase::Instance().Save(Storage::BlobType::ShaderProfile, "profile",
                                            std::move(profile_data));
+    };
+    if (profile_data.empty()) {
+        start_new_cache();
         return;
     }
     if (profile_data.size() != sizeof(Shader::Profile)) {
         LOG_WARNING(Render,
                     "Pipeline cache profile has unexpected size ({} != {}). Ignoring the cache",
                     profile_data.size(), sizeof(Shader::Profile));
-        Storage::DataBase::Instance().Close();
+        if (Storage::DataBase::Instance().Clear()) {
+            start_new_cache();
+        } else {
+            Storage::DataBase::Instance().Close();
+        }
         return;
     }
 
@@ -332,8 +339,12 @@ void PipelineCache::WarmUp() {
     std::memcpy(&cached_profile, profile_data.data(), sizeof(cached_profile));
     if (cached_profile != profile) {
         LOG_WARNING(Render,
-                    "Pipeline cache isn't compatible with current system. Ignoring the cache");
-        Storage::DataBase::Instance().Close();
+                    "Pipeline cache was made with another graphics card or driver. Starting over");
+        if (Storage::DataBase::Instance().Clear()) {
+            start_new_cache();
+        } else {
+            Storage::DataBase::Instance().Close();
+        }
         return;
     }
 

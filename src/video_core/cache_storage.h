@@ -33,6 +33,9 @@ public:
     }
     void FinishPreload();
 
+    /// Deletes this game's saved shaders. Returns false if some are left.
+    bool Clear();
+
     bool Save(BlobType type, const std::string& name, std::vector<u8>&& data);
     bool Save(BlobType type, const std::string& name, std::vector<u32>&& data);
 

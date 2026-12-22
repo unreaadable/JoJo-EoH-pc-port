@@ -192,7 +192,7 @@ Steam is required for multiplayer matchmaking and P2P communication. Start your 
 <details>
 <summary><b>Micro-stuttering during the first few battles</b></summary>
 <br>
-The first time you witness a special move (such as a Dual Heat Attack) or enter a new stage, the Vulkan driver compiles shaders. After the first time, these are permanently saved to disk in your shader cache, ensuring silky-smooth 60 FPS gameplay on subsequent runs.
+The first time you witness a special move (such as a Dual Heat Attack) or enter a new stage, the Vulkan driver compiles shaders. They are then saved to disk in `cache/`, so what you have already seen loads ready the next time you play. Changing your graphics card or driver may start this over.
 </details>
 
 <details>
