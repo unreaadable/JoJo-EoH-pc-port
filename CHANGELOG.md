@@ -2,7 +2,7 @@
 
 ## 0.4.1 (testing)
 
-- CUSA02631 and CUSA03027 are accepted in Easy Setup and in `game_data/`. They have not been tested yet.
+- CUSA02631 and CUSA03027 are accepted in Easy Setup and in `game_data/`. They are for testing: nobody has tried them yet, so the European version (CUSA04909) is recommended for now.
 
 ## 0.4.0
 

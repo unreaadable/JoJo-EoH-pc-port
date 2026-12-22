@@ -1,6 +1,6 @@
 # RecompLauncher and Recomp Achievements
 
-Select the decrypted CUSA04909 folder containing `eboot.bin` and `sce_sys/param.sfo` in Easy Setup. CUSA02631 and CUSA03027 are also accepted but have not been tested. The game starts directly and stores its settings, saves and controller layout under the launcher's managed data directory. The standalone launcher also exposes the gamepad layout under Controls.
+Select the decrypted CUSA04909 folder containing `eboot.bin` and `sce_sys/param.sfo` in Easy Setup. The European version (CUSA04909) is recommended for now. CUSA02631 and CUSA03027 are accepted for testing. The game starts directly and stores its settings, saves and controller layout under the launcher's managed data directory. The standalone launcher also exposes the gamepad layout under Controls.
 
 Windows uses SDL, XInput and the existing Windows fallbacks. Linux uses SDL gamepads. Button assignments, stick swapping and axis inversion are available in the launcher's Controls settings and in `pad_bindings.json`. Each button entry names the physical button sent to the corresponding game action. The layout also applies to keyboard-generated controller buttons.
 
