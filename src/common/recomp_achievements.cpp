@@ -17,15 +17,18 @@ std::mutex mutex;
 std::atomic<bool> active{false};
 std::string current_collection;
 unsigned current_user{};
-std::unordered_set<unsigned> native_ids;
+std::unordered_set<unsigned> listed_ids;
 bool casual{};
 bool save_loaded{};
 
-unsigned Points(const std::string& type) {
-    if (type == "B") return 5;
-    if (type == "S") return 10;
-    if (type == "G") return 25;
-    return 0;
+// RecompLauncher's list for this game (docs/recomp-achievements-list.json) unlocks by event name.
+// The platinum and the online trophies aren't on it.
+bool IsListed(int id) {
+    return id >= 1 && (id < 40 || id > 42);
+}
+
+std::string EventName(unsigned id) {
+    return "trophy_" + std::to_string(id);
 }
 
 }
@@ -39,19 +42,16 @@ void RegisterTrophies(const std::string& collection, unsigned user,
     if (!doc.load_file(definitions.native().c_str())) return;
     for (const auto& node : doc.child("trophyconf").children("trophy")) {
         const int id = node.attribute("id").as_int(-1);
-        const unsigned points = Points(node.attribute("ttype").as_string());
-        if (id < 0 || !points || !native_ids.insert(static_cast<unsigned>(id)).second) continue;
-        rl_ach_native_define(static_cast<unsigned>(id), node.child("name").text().as_string(),
-                             node.child("detail").text().as_string(), points);
+        if (IsListed(id)) listed_ids.insert(static_cast<unsigned>(id));
     }
-    if (native_ids.empty()) return;
+    if (listed_ids.empty()) return;
     current_collection = collection;
     current_user = user;
-    rl_ach_set_info(nullptr, "0.4.5");
+    rl_ach_set_info(nullptr, "0.4.6");
     rl_ach_init("", nullptr, nullptr);
     for (const auto& [id, timestamp] : unlocked) {
-        if (id >= 0 && native_ids.contains(static_cast<unsigned>(id))) {
-            rl_ach_native_earlier(static_cast<unsigned>(id));
+        if (id >= 0 && listed_ids.contains(static_cast<unsigned>(id))) {
+            rl_ach_event_earlier(EventName(static_cast<unsigned>(id)).c_str());
         }
     }
     if (casual) rl_ach_casual("cheats");
@@ -62,8 +62,8 @@ void RegisterTrophies(const std::string& collection, unsigned user,
 void Unlock(const std::string& collection, unsigned user, unsigned id) {
     if (!active) return;
     std::scoped_lock lock{mutex};
-    if (active && collection == current_collection && user == current_user && native_ids.contains(id)) {
-        rl_ach_native(id);
+    if (active && collection == current_collection && user == current_user && listed_ids.contains(id)) {
+        rl_ach_event(EventName(id).c_str());
     }
 }
 
@@ -89,10 +89,8 @@ void MarkCasual() {
 bool LauncherShowsToast(int id) {
     if (!active) return false;
     std::scoped_lock lock{mutex};
-    // The platinum and the online trophies aren't on the launcher's list
-    // (docs/recomp-achievements-list.json), so it says nothing about them.
-    const bool listed =
-        id >= 0 && native_ids.contains(static_cast<unsigned>(id)) && (id < 40 || id > 42);
+    // The launcher says nothing about trophies that aren't on its list.
+    const bool listed = id >= 0 && listed_ids.contains(static_cast<unsigned>(id));
     const bool launcher = active && listed && rl_ach_quiet_toasts();
     LOG_INFO(Lib_NpTrophy, "Trophy {}: notification shown by {}", id,
              launcher ? "RecompLauncher" : "the game");

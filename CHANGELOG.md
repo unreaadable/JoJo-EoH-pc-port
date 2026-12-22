@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6 (testing)
+
+- Trophies are now reported to RecompLauncher by name (`trophy_1` to `trophy_45`), the way its site expects for this game. With 0.4.5 they would never have unlocked there. Trophies inside the game are unchanged.
+
 ## 0.4.5 (testing)
 
 - Fixed character voices cutting out in battles and coming back late, most of all in team attacks. A sound asks for each of its pieces under a number, and the port gave out the same numbers again right away. A sound that had just ended could then take the piece of another one, which stayed silent until its number came up again.
