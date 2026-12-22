@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Fixed numpad, Enter and symbol keys not working after being rebound in the launcher. Saved bindings are converted automatically.
 - Fixed the default keyboard binding for Options/Start.

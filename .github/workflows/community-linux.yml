@@ -57,11 +57,11 @@ jobs:
           cp -R LICENSES AppDir/
           (cd /tmp && env -u APPIMAGE "$GITHUB_WORKSPACE/AppDir/AppRun" --help)
           mkdir -p release
-          tar -czf release/JoJo-EoH-Community-0.3.1-Linux-x64.tar.gz -C AppDir .
+          tar -czf release/JoJo-EoH-Community-0.4.0-Linux-x64.tar.gz -C AppDir .
           ./linuxdeploy.AppImage --appdir AppDir --output appimage
           image=$(find . -maxdepth 1 -type f -name '*.AppImage' ! -name linuxdeploy.AppImage -print -quit)
           test -n "$image"
-          mv "$image" release/JoJo-EoH-Community-0.3.1-Linux-x64.AppImage
+          mv "$image" release/JoJo-EoH-Community-0.4.0-Linux-x64.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: jojo-community-linux
