@@ -215,10 +215,8 @@ void GameController::PollDirectHardware() {
         }
         bool legacy = false;
         if (need_pad && !bridged) {
-            const auto now = SDL_GetTicks();
-            if (using_legacy_pad || now >= next_legacy_probe) {
+            if (using_legacy_pad || IsLegacyPadPresent()) {
                 legacy = ReadLegacyPad(xstate.Gamepad, using_legacy_pad);
-                next_legacy_probe = now + 500;
             }
         }
         if (legacy != using_legacy_pad) {

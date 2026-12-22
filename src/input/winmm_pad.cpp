@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <thread>
 #include <windows.h>
 
 #include <mmsystem.h>
@@ -67,6 +69,25 @@ bool ReadLegacyPad(XINPUT_GAMEPAD& pad, bool connected) {
     pad.bLeftTrigger = static_cast<BYTE>(std::max(z, 0) * 255 / 32767);
     pad.bRightTrigger = static_cast<BYTE>(std::max(-z, 0) * 255 / 32768);
     return true;
+}
+
+// The game reads its controller in the thread that prepares each frame. Windows needs several
+// milliseconds to look for a controller that isn't there, which cost a frame every half second.
+bool IsLegacyPadPresent() {
+    static std::atomic<ULONGLONG> last_asked{};
+    static std::atomic<bool> present{};
+    last_asked = GetTickCount64();
+    static const bool started = [] {
+        std::thread([] {
+            for (;; Sleep(500)) {
+                if (GetTickCount64() - last_asked < 1000) {
+                    present = HasXboxLayout();
+                }
+            }
+        }).detach();
+        return true;
+    }();
+    return started && present;
 }
 
 } // namespace Input
