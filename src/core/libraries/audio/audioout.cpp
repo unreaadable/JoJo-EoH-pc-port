@@ -168,9 +168,6 @@ static void AudioOutputThread(std::shared_ptr<PortOut> port, const std::stop_tok
         Common::SetCurrentThreadName(thread_name.c_str());
     }
 
-    // A late buffer is heard at once, so don't let the game's busy threads delay this one.
-    Common::SetCurrentThreadPriority(Common::ThreadPriority::VeryHigh);
-
     // A backend that follows the device's clock needs buffers slightly early to stay in charge.
     auto interval =
         std::chrono::nanoseconds(1000000000ULL * port->buffer_frames / port->sample_rate);
