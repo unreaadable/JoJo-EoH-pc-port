@@ -46,7 +46,7 @@ void RegisterTrophies(const std::string& collection, unsigned user,
     if (native_ids.empty()) return;
     current_collection = collection;
     current_user = user;
-    rl_ach_set_info(nullptr, "0.4.1");
+    rl_ach_set_info(nullptr, "0.4.2");
     rl_ach_init("", nullptr, nullptr);
     for (const auto& [id, timestamp] : unlocked) {
         if (id >= 0 && native_ids.contains(static_cast<unsigned>(id))) {

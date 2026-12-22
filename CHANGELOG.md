@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (testing)
+
+- Fixed the game sometimes closing or staying on "Now Loading" at startup. The game could miss the end of a file that finished loading at the wrong moment. A lost signal between the game's threads is fixed too.
+- Shaders are now really saved to disk, so effects you have already seen load ready the next time you play. The launcher's option did nothing before. A changed graphics card or driver starts the saved shaders over.
 
 - Added Xbox button icons for the game's menus, prompts and battles. RecompLauncher follows the connected controller, and both launchers have a setting to choose.
 - Each sound stream now keeps a short reserve and follows the sound device's clock, so small delays no longer cut sound effects. The log shows when a stream still runs out of sound.
