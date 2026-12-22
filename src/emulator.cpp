@@ -19,6 +19,7 @@
 #include "common/string_util.h"
 #include "common/thread.h"
 #include "core/emulator_settings.h"
+#include "core/game_fixes.h"
 #include "core/ipc/ipc.h"
 #ifdef ENABLE_DISCORD_RPC
 #include "common/discord_rpc_handler.h"
@@ -714,6 +715,10 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
 
     auto* main_module = linker->GetModule(0);
     if (main_module) {
+        const auto main_info = main_module->GetModuleInfo();
+        Core::ApplyGameFixes(reinterpret_cast<u8*>(main_info.segments[0].address),
+                             main_info.segments[0].size);
+
         VAddr base = main_module->GetBaseAddress();
         if (base != 0) {
             uint8_t* patch_site = reinterpret_cast<uint8_t*>(base + 0xb5b720);

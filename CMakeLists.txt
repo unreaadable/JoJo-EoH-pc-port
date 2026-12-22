@@ -1036,6 +1036,8 @@ if (ARCHITECTURE STREQUAL "x86_64")
     set(CORE ${CORE}
              src/core/cpu_patches.cpp
              src/core/cpu_patches.h
+             src/core/game_fixes.cpp
+             src/core/game_fixes.h
              ${FIBER_LIB})
 endif()
 
