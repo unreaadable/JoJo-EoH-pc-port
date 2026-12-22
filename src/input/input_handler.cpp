@@ -28,6 +28,7 @@
 #include "imgui/big_picture/settings_dialog_layer.h"
 #include "input/controller.h"
 #include "input/input_mouse.h"
+#include "input/keyboard_bindings.h"
 
 namespace Input {
 /*
@@ -356,6 +357,38 @@ std::optional<int> parseInt(const std::string& s) {
     }
 };
 
+// Replaces the keyboard and mouse bindings of the actions set in keyboard_bindings.json. Controller
+// bindings of the same actions stay.
+static void ApplyKeyboardBindings() {
+    for (const auto& [action, inputs] : LoadKeyboardBindings()) {
+        const auto button_it = string_to_cbutton_map.find(action);
+        const auto axis_it = string_to_axis_map.find(action);
+        const bool is_axis = button_it == string_to_cbutton_map.end();
+        if (is_axis && axis_it == string_to_axis_map.end()) {
+            LOG_WARNING(Input, "Unknown action \"{}\" in keyboard_bindings.json", action);
+            continue;
+        }
+        const ControllerOutput wanted =
+            is_axis ? ControllerOutput(SDL_GAMEPAD_BUTTON_INVALID, axis_it->second.axis)
+                    : ControllerOutput(button_it->second);
+        const u32 param = is_axis ? static_cast<u32>(axis_it->second.value) : 0;
+        auto& outputs = output_arrays[0].data;
+        const auto output = std::ranges::find(outputs, wanted);
+        if (output == outputs.end()) {
+            continue;
+        }
+        // Both directions of an axis share an output, the parameter tells them apart.
+        std::erase_if(connections, [&](BindingConnection& c) {
+            return c.output == &*output && c.axis_param == param && !c.HasGamepadInput();
+        });
+        for (const u32 input : inputs) {
+            connections.emplace_back(InputBinding(InputID(InputType::KeyboardMouse, input)),
+                                     &*output, param);
+        }
+        LOG_INFO(Input, "{} uses {} key(s) from keyboard_bindings.json", action, inputs.size());
+    }
+}
+
 void ParseInputConfig(const std::string game_id = "") {
     std::string game_id_or_default =
         EmulatorSettings.IsUseUnifiedInputConfig() ? "default" : game_id;
@@ -610,6 +643,7 @@ void ParseInputConfig(const std::string game_id = "") {
         ProcessLine();
     }
     config_stream.close();
+    ApplyKeyboardBindings();
     std::sort(connections.begin(), connections.end());
     for (auto& c : connections) {
         LOG_DEBUG(Input, "Binding: {} : {}", c.output->ToString(), c.binding.ToString());

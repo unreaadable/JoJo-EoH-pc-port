@@ -28,7 +28,8 @@
       "format": "json",
       "file": [{ "path": "{data}/config.json" }]
     },
-    { "id": "pad", "format": "json", "file": [{ "path": "{data}/pad_bindings.json" }] }
+    { "id": "pad", "format": "json", "file": [{ "path": "{data}/pad_bindings.json" }] },
+    { "id": "keyboard", "format": "json", "file": [{ "path": "{data}/keyboard_bindings.json" }] }
   ],
   "settings": [
     {
@@ -88,6 +89,68 @@
       "defaults": { "General/show_fps_counter": "false" }
     }
 ,
+    {
+      "id": "keyboard",
+      "label": "Keyboard & Mouse",
+      "group": "Controls",
+      "in": "keyboard",
+      "bindings": {
+        "separator": "|",
+        "max": 3,
+        "actions": [
+          { "label": "Cross", "key": "keys/cross" },
+          { "label": "Circle", "key": "keys/circle" },
+          { "label": "Square", "key": "keys/square" },
+          { "label": "Triangle", "key": "keys/triangle" },
+          { "label": "L1", "key": "keys/l1" },
+          { "label": "R1", "key": "keys/r1" },
+          { "label": "L2", "key": "keys/l2" },
+          { "label": "R2", "key": "keys/r2" },
+          { "label": "L3", "key": "keys/l3" },
+          { "label": "R3", "key": "keys/r3" },
+          { "label": "Options", "key": "keys/options" },
+          { "label": "Touchpad", "key": "keys/touchpad_center" },
+          { "label": "D-pad up", "key": "keys/pad_up" },
+          { "label": "D-pad down", "key": "keys/pad_down" },
+          { "label": "D-pad left", "key": "keys/pad_left" },
+          { "label": "D-pad right", "key": "keys/pad_right" },
+          { "label": "Left stick up", "key": "keys/axis_left_y_minus" },
+          { "label": "Left stick down", "key": "keys/axis_left_y_plus" },
+          { "label": "Left stick left", "key": "keys/axis_left_x_minus" },
+          { "label": "Left stick right", "key": "keys/axis_left_x_plus" },
+          { "label": "Right stick up", "key": "keys/axis_right_y_minus" },
+          { "label": "Right stick down", "key": "keys/axis_right_y_plus" },
+          { "label": "Right stick left", "key": "keys/axis_right_x_minus" },
+          { "label": "Right stick right", "key": "keys/axis_right_x_plus" }
+        ]
+      },
+      "defaults": {
+        "keys/cross": "\"Numpad 2|N\"",
+        "keys/circle": "\"Numpad 6|B\"",
+        "keys/square": "\"Numpad 4|V\"",
+        "keys/triangle": "\"Numpad 8|C\"",
+        "keys/l1": "\"Q\"",
+        "keys/r1": "\"U\"",
+        "keys/l2": "\"E\"",
+        "keys/r2": "\"O\"",
+        "keys/l3": "\"X\"",
+        "keys/r3": "\"M\"",
+        "keys/options": "\"Return\"",
+        "keys/touchpad_center": "\"Space\"",
+        "keys/pad_up": "\"Up\"",
+        "keys/pad_down": "\"Down\"",
+        "keys/pad_left": "\"Left\"",
+        "keys/pad_right": "\"Right\"",
+        "keys/axis_left_y_minus": "\"W\"",
+        "keys/axis_left_y_plus": "\"S\"",
+        "keys/axis_left_x_minus": "\"A\"",
+        "keys/axis_left_x_plus": "\"D\"",
+        "keys/axis_right_y_minus": "\"I\"",
+        "keys/axis_right_y_plus": "\"K\"",
+        "keys/axis_right_x_minus": "\"J\"",
+        "keys/axis_right_x_plus": "\"L\""
+      }
+    },
 {"id": "button_cross", "label": "Cross button", "group": "Controls", "defaults": {"buttons/cross": "\"Cross\""}, "in": "pad", "choices": [
       {"label": "Cross", "set": {"buttons/cross": "\"Cross\""}},
       {"label": "Circle", "set": {"buttons/cross": "\"Circle\""}},

@@ -1355,7 +1355,7 @@ add_executable(shadps4
 
 add_subdirectory(third_party/recomp-achievements/sdk)
 target_sources(shadps4 PRIVATE src/common/recomp_achievements.cpp src/common/recomp_achievements.h)
-target_sources(shadps4 PRIVATE src/input/pad_bindings.cpp src/input/pad_bindings.h)
+target_sources(shadps4 PRIVATE src/input/pad_bindings.cpp src/input/pad_bindings.h src/input/keyboard_bindings.cpp src/input/keyboard_bindings.h)
 target_link_libraries(shadps4 PRIVATE rl_achievements)
 
 create_target_directory_groups(shadps4)
