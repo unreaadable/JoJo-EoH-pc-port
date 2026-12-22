@@ -90,6 +90,30 @@ void CalculateOrientation(const Libraries::Pad::OrbisFVector3& angular_velocity,
 
 } // namespace
 
+bool IsXboxStylePadConnected() {
+    int count = 0;
+    SDL_JoystickID* const pads = SDL_GetGamepads(&count);
+    const auto type = count > 0 ? SDL_GetGamepadTypeForID(pads[0]) : SDL_GAMEPAD_TYPE_UNKNOWN;
+    SDL_free(pads);
+    if (count > 0) {
+        LOG_INFO(Input, "Button icons follow the controller, type {}", static_cast<int>(type));
+        return type != SDL_GAMEPAD_TYPE_PS3 && type != SDL_GAMEPAD_TYPE_PS4 &&
+               type != SDL_GAMEPAD_TYPE_PS5;
+    }
+#ifdef _WIN32
+    // Controllers that only the Windows fallbacks can see
+    InitXInput();
+    XINPUT_STATE state{};
+    if (s_pfnXInputGetState != nullptr && s_pfnXInputGetState(0, &state) == ERROR_SUCCESS) {
+        return true;
+    }
+    XINPUT_GAMEPAD legacy{};
+    return ReadLegacyPad(legacy, false);
+#else
+    return false;
+#endif
+}
+
 GameController::GameController() : m_states_queue(64) {}
 
 State GameController::ReadState() {

@@ -167,4 +167,7 @@ public:
     void ResetLightbarColors();
 };
 
+/// True when the first controller has Xbox buttons, false for PlayStation ones or no controller
+bool IsXboxStylePadConnected();
+
 } // namespace Input

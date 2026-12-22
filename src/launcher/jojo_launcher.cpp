@@ -6,6 +6,7 @@
 #include "launcher/jojo_launcher.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -39,16 +40,20 @@
 #include "core/file_format/trp.h"
 #include "imgui/big_picture/imgui_impl_sdl3_big_picture.h"
 #include "imgui/big_picture/imgui_impl_sdlrenderer3.h"
+#include "input/controller.h"
 #include "input/input_handler.h"
 
 namespace JoJoLauncher {
 
 using json = nlohmann::json;
 
-static std::string s_active_prompt_style = "PlayStation";
+static std::string s_active_prompt_style = "Auto";
 static bool s_prefer_keyboard_mouse = false;
 
 std::string GetActivePromptStyle() {
+    if (s_active_prompt_style == "Auto") {
+        return Input::IsXboxStylePadConnected() ? "Xbox" : "PlayStation";
+    }
     return s_active_prompt_style;
 }
 
@@ -96,7 +101,8 @@ struct Config {
     std::string optiscaler_quality = "Quality (1.5x)";  // "Quality (1.5x)", "Balanced (1.7x)", "Performance (2.0x)", "Ultra Performance (3.0x)"
 
     std::string active_input_device = "Gamepad"; // "Gamepad", "Keyboard & Mouse"
-    std::string prompt_style = "PlayStation";    // "PlayStation", "Xbox"
+    std::string button_icons = "Auto";           // "Auto", "PlayStation", "Xbox"
+    int language = 1;                            // PS4 language number
 
     std::map<std::string, std::string> keybindings = {
         {"cross", "n"},
@@ -188,7 +194,9 @@ static void LoadConfig(Config& cfg) {
         if (j.contains("controls")) {
             auto& c = j["controls"];
             if (c.contains("active_input_device")) cfg.active_input_device = c["active_input_device"].get<std::string>();
-            if (c.contains("prompt_style")) cfg.prompt_style = c["prompt_style"].get<std::string>();
+            if (c.contains("button_icons")) cfg.button_icons = c["button_icons"].get<std::string>();
+            // Before detection existed, PlayStation was stored even when nobody chose it
+            else if (c.value("prompt_style", "") == "Xbox") cfg.button_icons = "Xbox";
             if (c.contains("keybindings") && c["keybindings"].is_object()) {
                 for (auto& [k, v] : c["keybindings"].items()) {
                     cfg.keybindings[k] = NormalizeBindingName(v.get<std::string>());
@@ -199,6 +207,7 @@ static void LoadConfig(Config& cfg) {
         if (j.contains("general")) {
             auto& g = j["general"];
             if (g.contains("close_launcher_on_launch")) cfg.close_launcher_on_launch = g["close_launcher_on_launch"].get<bool>();
+            if (g.contains("language")) cfg.language = g["language"].get<int>();
             if (g.contains("enable_discord_rpc")) cfg.enable_discord_rpc = g["enable_discord_rpc"].get<bool>();
         }
     } catch (const std::exception& e) {
@@ -221,11 +230,12 @@ static void SaveConfig(const Config& cfg) {
     j["optiscaler"]["quality"] = cfg.optiscaler_quality;
 
     j["controls"]["active_input_device"] = cfg.active_input_device;
-    j["controls"]["prompt_style"] = cfg.prompt_style;
+    j["controls"]["button_icons"] = cfg.button_icons;
     j["controls"]["keybindings"] = cfg.keybindings;
 
     j["general"]["close_launcher_on_launch"] = cfg.close_launcher_on_launch;
     j["general"]["enable_discord_rpc"] = cfg.enable_discord_rpc;
+    j["general"]["language"] = cfg.language;
 
     const auto p = GetConfigPath();
     std::error_code ec;
@@ -702,6 +712,7 @@ static bool CaptureBinding(const SDL_Event& event, Config& cfg) {
 LaunchResult Run(int argc, char* argv[]) {
     LaunchResult result{};
     Config cfg;
+    cfg.language = EmulatorSettings.GetConsoleLanguage();
     LoadConfig(cfg);
     auto pad_config = LoadPadConfig();
     bool steam_running = SteamAPI_IsSteamRunning();
@@ -941,6 +952,23 @@ LaunchResult Run(int argc, char* argv[]) {
             ImGui::TextDisabled("Configure resolution scaling, aspect ratio, and low-end hardware performance.");
             ImGui::Spacing();
 
+            // Languages of the European version
+            static constexpr std::array<std::pair<const char*, int>, 4> languages{
+                {{"English", 1}, {"French", 2}, {"Spanish", 3}, {"Italian", 5}}};
+            const auto current_language =
+                std::ranges::find(languages, cfg.language, &std::pair<const char*, int>::second);
+            if (ImGui::BeginCombo("Game language", current_language != languages.end()
+                                                       ? current_language->first
+                                                       : "Other")) {
+                for (const auto& [name, number] : languages) {
+                    if (ImGui::Selectable(name, cfg.language == number)) {
+                        cfg.language = number;
+                        SaveConfig(cfg);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+
             // Display Mode
             const char* display_modes[] = {"Windowed", "Borderless Windowed", "Exclusive Fullscreen"};
             int current_mode = 0;
@@ -1038,12 +1066,11 @@ LaunchResult Run(int argc, char* argv[]) {
             }
 
             // Dynamic In-Game Button Prompts
-            const char* prompt_styles[] = {"PlayStation (Triangle / Circle / Cross / Square)", "Xbox (Y B A X)"};
-            int current_prompt = cfg.prompt_style == "Xbox" ? 1 : 0;
+            const char* prompt_styles[] = {"Same as controller", "PlayStation (Triangle / Circle / Cross / Square)", "Xbox (Y B A X)"};
+            int current_prompt = cfg.button_icons == "Xbox" ? 2 : cfg.button_icons == "PlayStation" ? 1 : 0;
 
             if (ImGui::Combo("Button icons in the game", &current_prompt, prompt_styles, IM_ARRAYSIZE(prompt_styles))) {
-                cfg.prompt_style = (current_prompt == 1) ? "Xbox" : "PlayStation";
-                s_active_prompt_style = cfg.prompt_style;
+                cfg.button_icons = current_prompt == 2 ? "Xbox" : current_prompt == 1 ? "PlayStation" : "Auto";
                 SaveConfig(cfg);
             }
 
@@ -1327,7 +1354,8 @@ LaunchResult Run(int argc, char* argv[]) {
 #endif
             }
 
-            s_active_prompt_style = cfg.prompt_style;
+            s_active_prompt_style = cfg.button_icons;
+            EmulatorSettings.SetConsoleLanguage(cfg.language);
             s_prefer_keyboard_mouse = (cfg.active_input_device == "Keyboard & Mouse");
 
             SaveInputConfigFile(cfg);

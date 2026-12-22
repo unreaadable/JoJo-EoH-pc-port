@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added a game language setting to both launchers. The European version has English, French, Spanish and Italian.
+- The standalone launcher now also follows the connected controller for the button icons. DualSense, DualShock 4 and DualShock 3 get PlayStation icons, other controllers get Xbox icons. You can still choose them yourself.
+
 ## 0.4.2 (testing)
 
 - Fixed the game sometimes closing or staying on "Now Loading" at startup. The game could miss the end of a file that finished loading at the wrong moment, a signal between its threads could get lost, and Windows could overwrite data on its stack. Starting takes a few seconds longer on Windows because of the last fix.

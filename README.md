@@ -152,13 +152,14 @@ JoJo EoH/
 #### For High-End PCs:
 * **Display Mode:** `Exclusive Fullscreen`
 * **Render Resolution:** `1080p (100%)`, `1440p (133%)`, or `4K (200%)`
+* **Game language:** English, French, Spanish or Italian (European version)
 * **Aspect Ratio:** `16:9` (or `21:9 Ultrawide` for ultrawide monitors)
 
 #### Controls & Input Configuration:
 * Go to the **Controls** tab in the Launcher.
 * Select your preferred device: **`Gamepad`** (Xbox / DualShock / DualSense) or **`Keyboard & Mouse`**.
 * Click any button to rebind it to your preferred keys or controller buttons.
-* In-game button icons will automatically adapt to your chosen device.
+* In-game button icons follow the connected controller. You can also choose PlayStation or Xbox icons yourself.
 
 ---
 

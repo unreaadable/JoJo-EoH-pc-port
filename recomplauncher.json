@@ -33,6 +33,18 @@
   ],
   "settings": [
     {
+      "id": "language",
+      "label": "Game language",
+      "group": "Game",
+      "choices": [
+        { "label": "English", "set": { "General/console_language": "1" } },
+        { "label": "French", "set": { "General/console_language": "2" } },
+        { "label": "Spanish", "set": { "General/console_language": "3" } },
+        { "label": "Italian", "set": { "General/console_language": "5" } }
+      ],
+      "defaults": { "General/console_language": "1" }
+    },
+    {
       "id": "window",
       "label": "Window mode",
       "group": "Graphics",
