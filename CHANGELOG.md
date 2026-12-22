@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 (testing)
+
+- Trophies now unlock. The game's trophy file is encrypted and the port couldn't read it, so no trophy was ever saved, shown or reported. The port now has its own list of the 46 trophies, in English. Trophies earned before this version were not recorded.
+- The standalone launcher's Trophy Viewer now shows the trophies.
+- Prepared the achievement list for RecompLauncher. Achievements appear there once the list is added on its site.
+
 ## 0.4.3 (testing)
 
 - The standalone launcher now says when the game files are missing, shows where they go and opens that folder. Before, it just closed.

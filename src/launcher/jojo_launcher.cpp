@@ -37,6 +37,7 @@
 #include "common/logging/log.h"
 #include "common/path_util.h"
 #include "core/emulator_settings.h"
+#include "core/file_format/builtin_trophies.h"
 #include "core/file_format/trp.h"
 #include "imgui/big_picture/imgui_impl_sdl3_big_picture.h"
 #include "imgui/big_picture/imgui_impl_sdlrenderer3.h"
@@ -488,6 +489,10 @@ static void TrophyLoaderWorker() {
             TRP trp;
             trp.Extract(trp_path, np_comm_id, trophy_dir);
         }
+    }
+
+    if (std::filesystem::exists(trophy_dir / "Icons")) {
+        EnsureReadableTrophies(trophy_dir, np_comm_id);
     }
 
     // 2. Read user unlock state

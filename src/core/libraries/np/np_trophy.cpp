@@ -307,7 +307,9 @@ static void CheckAndUnlockPlatinum(const TrophyContext& ctx) {
     }
 
     const auto platinum_icon_path = ctx.icons_dir / fmt::format("TROP{:03d}.PNG", platinum_id);
-    AddTrophyToQueue(platinum_icon_path, platinum_name, "P");
+    if (!RecompAchievements::LauncherShowsToast(platinum_id)) {
+        AddTrophyToQueue(platinum_icon_path, platinum_name, "P");
+    }
     NpHandler::GetInstance().ReportTrophyUnlock(ctx.user_id, ctx.service_label, platinum_id,
                                                 timestamp);
 
@@ -1224,7 +1226,9 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
     }
 
     // Queue UI notifications (only once, using the primary XML's strings).
-    AddTrophyToQueue(trophy_icon_path, trophy_name, trophy_type);
+    if (!RecompAchievements::LauncherShowsToast(trophyId)) {
+        AddTrophyToQueue(trophy_icon_path, trophy_name, trophy_type);
+    }
     if (unlock_platinum) {
         std::thread plat_popup_thread{[=]() {
             std::this_thread::sleep_for(std::chrono::milliseconds(

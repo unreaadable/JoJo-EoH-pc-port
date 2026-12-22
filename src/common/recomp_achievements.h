@@ -17,7 +17,8 @@ void Unlock(const std::string& collection, unsigned user, unsigned id);
 void Frame();
 void SaveLoaded();
 void MarkCasual();
-bool QuietToasts();
+// Whether RecompLauncher shows the notification for this trophy, so the game shouldn't.
+bool LauncherShowsToast(int id);
 void Shutdown();
 
 }

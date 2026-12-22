@@ -955,6 +955,8 @@ set(CORE src/core/aerolib/stubs.cpp
          src/core/file_format/playgo_chunk.h
          src/core/file_format/rif.cpp
          src/core/file_format/rif.h
+         src/core/file_format/builtin_trophies.cpp
+         src/core/file_format/builtin_trophies.h
          src/core/file_format/trp.cpp
          src/core/file_format/trp.h
          src/core/file_format/npbind.cpp

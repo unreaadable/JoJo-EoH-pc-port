@@ -36,6 +36,7 @@
 #include "core/devtools/widget/module_list.h"
 #include "core/emulator_settings.h"
 #include "core/emulator_state.h"
+#include "core/file_format/builtin_trophies.h"
 #include "core/file_format/psf.h"
 #include "core/file_format/trp.h"
 #include "core/file_sys/fs.h"
@@ -266,17 +267,22 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
             }
         }
 
+        const bool readable = EnsureReadableTrophies(trophy_output_dir, np_comm_id);
+
         // Move extracted trophy contents into each user's folder
         for (User user : UserSettings.GetUserManager().GetValidUsers()) {
             auto const user_trophy_file = EmulatorSettings.GetHomeDir() /
                                           std::to_string(user.user_id) / "trophy" /
                                           (np_comm_id + ".xml");
-            if (!std::filesystem::exists(user_trophy_file)) {
+            // Older versions copied the unreadable list here. It can't hold any progress.
+            if (!std::filesystem::exists(user_trophy_file) ||
+                (readable && !IsReadableTrophyFile(user_trophy_file))) {
                 auto temp = user_trophy_file.parent_path();
                 std::filesystem::create_directories(temp);
                 std::error_code ec;
                 const auto tropconf = trophy_output_dir / "Xml" / "TROPCONF.XML";
-                std::filesystem::copy_file(tropconf, user_trophy_file, ec);
+                std::filesystem::copy_file(tropconf, user_trophy_file,
+                                           std::filesystem::copy_options::overwrite_existing, ec);
                 if (ec) {
                     LOG_ERROR(Loader, "Failed to copy {} to {}: {}", tropconf.string(),
                               user_trophy_file.string(), ec.message());

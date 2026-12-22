@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "common/logging/log.h"
 #include "common/recomp_achievements.h"
 
 #include <atomic>
@@ -46,7 +47,7 @@ void RegisterTrophies(const std::string& collection, unsigned user,
     if (native_ids.empty()) return;
     current_collection = collection;
     current_user = user;
-    rl_ach_set_info(nullptr, "0.4.3");
+    rl_ach_set_info(nullptr, "0.4.4");
     rl_ach_init("", nullptr, nullptr);
     for (const auto& [id, timestamp] : unlocked) {
         if (id >= 0 && native_ids.contains(static_cast<unsigned>(id))) {
@@ -85,10 +86,17 @@ void MarkCasual() {
     if (active) rl_ach_casual("cheats");
 }
 
-bool QuietToasts() {
+bool LauncherShowsToast(int id) {
     if (!active) return false;
     std::scoped_lock lock{mutex};
-    return active && rl_ach_quiet_toasts();
+    // The platinum and the online trophies aren't on the launcher's list
+    // (docs/recomp-achievements-list.json), so it says nothing about them.
+    const bool listed =
+        id >= 0 && native_ids.contains(static_cast<unsigned>(id)) && (id < 40 || id > 42);
+    const bool launcher = active && listed && rl_ach_quiet_toasts();
+    LOG_INFO(Lib_NpTrophy, "Trophy {}: notification shown by {}", id,
+             launcher ? "RecompLauncher" : "the game");
+    return launcher;
 }
 
 void Shutdown() {
