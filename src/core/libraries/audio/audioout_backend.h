@@ -16,6 +16,11 @@ public:
     virtual void Output(void* ptr) = 0;
 
     virtual void SetVolume(const std::array<int, 8>& ch_volumes) = 0;
+
+    /// True when Output waits for the audio device itself.
+    virtual bool PacesOutput() const {
+        return false;
+    }
 };
 
 class AudioOutBackend {
