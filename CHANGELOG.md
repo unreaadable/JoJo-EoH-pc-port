@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.7 (testing)
+## 0.4.7
 
 - Fixed trophies unlocking without any notification for players using RecompLauncher. The launcher asks the game to hide its own, even while the achievement list isn't public yet, so nobody but the list's maker saw one. The game now shows its own notification until the launcher has the list.
 

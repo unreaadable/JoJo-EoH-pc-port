@@ -5,12 +5,12 @@ title: "[Multiplayer]: "
 body:
   - type: markdown
     attributes:
-      value: Both players need the same version, 0.4.0 or newer, with Steam running.
+      value: Both players need the same version, 0.4.7 or newer, with Steam running.
   - type: input
     id: version
     attributes:
       label: Version both players used
-      placeholder: "0.4.0"
+      placeholder: "0.4.7"
     validations:
       required: true
   - type: dropdown
