@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.7 (testing)
+
+- Fixed trophies unlocking without any notification for players using RecompLauncher. The launcher asks the game to hide its own, even while the achievement list isn't public yet, so nobody but the list's maker saw one. The game now shows its own notification until the launcher has the list.
+
 ## 0.4.6 (testing)
 
 - Trophies are now reported to RecompLauncher by name (`trophy_1` to `trophy_45`), the way its site expects for this game. With 0.4.5 they would never have unlocked there. Trophies inside the game are unchanged.
