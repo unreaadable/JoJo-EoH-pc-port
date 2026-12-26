@@ -1,4 +1,5 @@
 #include "pad_bridge.h"
+#include <mmsystem.h>
 #include <cstdlib>
 
 int Input::RunPadReader(DWORD pid) {
@@ -10,11 +11,13 @@ int Input::RunPadReader(DWORD pid) {
     auto* sample = static_cast<Input::PadSample*>(
         MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(Input::PadSample)));
     if (!sample) return 3;
+    // Windows waits up to 16 ms by default, a whole frame for the game.
+    timeBeginPeriod(1);
     DWORD delay = 0;
     while (WaitForSingleObject(parent, delay) == WAIT_TIMEOUT) {
         XINPUT_STATE state{};
         const DWORD status = XInputGetState(0, &state);
-        delay = status == ERROR_SUCCESS ? 5 : 250;
+        delay = status == ERROR_SUCCESS ? 2 : 250;
         const auto lock = WaitForSingleObject(mutex, 50);
         if (lock != WAIT_OBJECT_0 && lock != WAIT_ABANDONED) continue;
         *sample = {GetTickCount64(), status, state.Gamepad};

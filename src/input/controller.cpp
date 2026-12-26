@@ -192,6 +192,8 @@ void GameController::PollDirectHardware() {
     s32 lx = 128, ly = 128, rx = 128, ry = 128;
     s32 l2_val = 0, r2_val = 0;
     bool is_touchpad = false;
+    bool bridged = false;
+    bool sdl_reads = false;
 
 #ifdef _WIN32
     {
@@ -206,8 +208,11 @@ void GameController::PollDirectHardware() {
             LOG_INFO(Input, "XInput slot {} returned {}", xslot, ret);
             last_xinput_result = ret;
         }
+        // Playing online, Steam takes the port for its own test game (Spacewar) and stands between
+        // the controller and this process, with that game's controller layout. The external reader
+        // isn't touched by Steam, so it comes first. It only runs while playing online.
+        bridged = xslot == 0 && pad_bridge.Read(xstate.Gamepad);
         const bool need_pad = ret != ERROR_SUCCESS && !m_sdl_gamepad && xslot == 0;
-        const bool bridged = need_pad && pad_bridge.Read(xstate.Gamepad);
         if (bridged != using_pad_bridge) {
             LOG_INFO(Input, "External XInput reader: {}", bridged ? "active" : "inactive");
             using_pad_bridge = bridged;
@@ -265,8 +270,14 @@ void GameController::PollDirectHardware() {
 
     if (m_sdl_gamepad) {
         SDL_UpdateGamepads();
-        if (SDL_GamepadConnected(m_sdl_gamepad)) {
+        // The same controller as seen through Steam would add its changed input to the direct one.
+        const auto type = SDL_GetGamepadType(m_sdl_gamepad);
+        const bool same_pad = bridged && (type == SDL_GAMEPAD_TYPE_XBOX360 ||
+                                          type == SDL_GAMEPAD_TYPE_XBOXONE ||
+                                          SDL_GetGamepadSteamHandle(m_sdl_gamepad) != 0);
+        if (!same_pad && SDL_GamepadConnected(m_sdl_gamepad)) {
             have_input = true;
+            sdl_reads = true;
             u32 sdl_buttons = 0;
             if (SDL_GetGamepadButton(m_sdl_gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP)) sdl_buttons |= std::to_underlying(OrbisPadButtonDataOffset::Up);
             if (SDL_GetGamepadButton(m_sdl_gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) sdl_buttons |= std::to_underlying(OrbisPadButtonDataOffset::Down);
@@ -331,12 +342,29 @@ void GameController::PollDirectHardware() {
     }
 
     m_state.buttonsState = static_cast<OrbisPadButtonDataOffset>(buttons);
-    m_state.axes[std::to_underlying(Axis::LeftX)] = lx;
-    m_state.axes[std::to_underlying(Axis::LeftY)] = ly;
-    m_state.axes[std::to_underlying(Axis::RightX)] = rx;
-    m_state.axes[std::to_underlying(Axis::RightY)] = ry;
-    m_state.axes[std::to_underlying(Axis::TriggerLeft)] = l2_val;
-    m_state.axes[std::to_underlying(Axis::TriggerRight)] = r2_val;
+    // While SDL reads the controller, its events set the sticks and triggers (OnAxis). When it can't,
+    // as when Steam holds the controller, the values read here are the only ones. They are set when
+    // they change, so that a controller at rest doesn't stop the keyboard from moving.
+    if (!sdl_reads) {
+        const auto stick = [](int value) {
+            constexpr int dead = 5; // The same dead zone as in the default input configuration
+            const int offset = value - 128;
+            if (std::abs(offset) <= dead) return 128;
+            const int scaled = std::min(128 * (std::abs(offset) - dead) / (127 - dead), 128);
+            return std::clamp(128 + (offset > 0 ? scaled : -scaled), 0, 255);
+        };
+        const auto trigger = [](int value) { return value <= 10 ? 0 : value; };
+        const std::array<int, std::to_underlying(Axis::AxisMax)> direct{
+            stick(lx), stick(ly), stick(rx), stick(ry), trigger(l2_val), trigger(r2_val)};
+        for (int i = 0; i < std::to_underlying(Axis::AxisMax); ++i) {
+            if (!m_direct_axes || (*m_direct_axes)[i] != direct[i]) {
+                m_state.SetAxis(static_cast<Input::Axis>(i), direct[i]);
+            }
+        }
+        m_direct_axes = direct;
+    } else {
+        m_direct_axes.reset();
+    }
 
     m_state.touchpad[0].state = is_touchpad;
     if (is_touchpad) {
@@ -420,6 +448,7 @@ void GameController::DisconnectController() {
     std::lock_guard lock{m_state_mutex};
     m_states_queue.Clear();
     m_sdl_gamepad = nullptr;
+    m_direct_axes.reset();
 
     const u8 connected_count = m_state.connected_count;
     m_state = {};

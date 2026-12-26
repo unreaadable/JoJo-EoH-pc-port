@@ -21,6 +21,12 @@ RECOMPLAUNCHER
   Select your decrypted game folder in Easy Setup and press Play. The game
   starts directly. The same settings are on the game's page in RecompLauncher.
 
+FINDING THE LOG
+  Windows: paste %APPDATA%\shadPS4\log into the File Explorer address bar.
+  If there is a "user" folder next to the game, look in user\log instead.
+  Linux: ~/.local/share/shadPS4/log
+  RecompLauncher: the logs folder in the game's data folder.
+
 GOOD TO KNOW
   The European version (CUSA04909) is recommended for now. CUSA02631 and
   CUSA03027 are accepted for testing, in game_data/ under their own ID.

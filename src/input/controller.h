@@ -64,6 +64,8 @@ public:
     void OnGyro(const float[3]);
     void OnAccel(const float[3]);
     void UpdateAxisSmoothing(u64 timestamp);
+    // Sets a value that was read directly, without smoothing.
+    void SetAxis(Axis axis, int value);
 
     Libraries::Pad::OrbisPadButtonDataOffset buttonsState{};
     u64 time = 0;
@@ -123,6 +125,8 @@ private:
     void PushStateLocked(u64 timestamp = 0);
     void UpdateOrientationLocked(u64 timestamp);
 
+    // Sticks and triggers last read directly from the controller.
+    std::optional<std::array<int, std::to_underlying(Axis::AxisMax)>> m_direct_axes;
     u8 m_next_touch_id{1};
     u64 m_touch_down_timestamp{};
     u64 m_last_orientation_update{};

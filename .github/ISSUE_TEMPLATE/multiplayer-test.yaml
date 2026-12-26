@@ -54,5 +54,5 @@ body:
       label: Logs from both players
       description: |
         Drag the files here. The game replaces its log the next time it starts, so copy it right after the test.
-        Standalone: `user/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
+        Standalone on Windows: paste `%APPDATA%\shadPS4\log` into the File Explorer address bar and take `shad_log.txt` (if there is a `user` folder next to the game, look in `user\log`). Standalone on Linux: `~/.local/share/shadPS4/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
         Logs can contain Steam names, SteamIDs and Windows user names. Replace them before posting if you want them private.

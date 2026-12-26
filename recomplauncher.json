@@ -29,7 +29,8 @@
       "file": [{ "path": "{data}/config.json" }]
     },
     { "id": "pad", "format": "json", "file": [{ "path": "{data}/pad_bindings.json" }] },
-    { "id": "keyboard", "format": "json", "file": [{ "path": "{data}/keyboard_bindings.json" }] }
+    { "id": "keyboard", "format": "json", "file": [{ "path": "{data}/keyboard_bindings.json" }] },
+    { "id": "session", "format": "json", "file": [{ "path": "{data}/session.json" }] }
   ],
   "settings": [
     {
@@ -43,6 +44,17 @@
         { "label": "Italian", "set": { "General/console_language": "5" } }
       ],
       "defaults": { "General/console_language": "1" }
+    },
+    {
+      "id": "play",
+      "label": "Play mode",
+      "group": "Game",
+      "in": "session",
+      "choices": [
+        { "label": "Online when Steam is open", "set": { "play": "\"Auto\"" } },
+        { "label": "Always offline", "set": { "play": "\"Offline\"" } }
+      ],
+      "defaults": { "play": "\"Auto\"" }
     },
     {
       "id": "window",

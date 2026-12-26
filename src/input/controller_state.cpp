@@ -48,6 +48,14 @@ void State::OnAxis(Axis axis, int value, u64 timestamp, bool smooth) {
     }
 }
 
+void State::SetAxis(Axis axis, int value) {
+    const auto index = std::to_underlying(axis);
+    axes[index] = value;
+    axis_smoothing_start_values[index] = value;
+    axis_smoothing_end_values[index] = value;
+    axis_smoothing_flags[index] = false;
+}
+
 void State::OnTouchpad(int touch_index, bool is_down, float x, float y) {
     touchpad[touch_index].state = is_down;
     touchpad[touch_index].x = static_cast<u16>(x * 1920);

@@ -79,6 +79,14 @@ void ConfigureForRecompLauncher() {
             s_active_prompt_style = icons;
         }
     }
+
+    std::ifstream session_file(Common::FS::GetUserPath(Common::FS::PathType::UserDir) /
+                               "session.json");
+    const auto session = session_file ? json::parse(session_file, nullptr, false) : json{};
+    if (session.is_object() && session.contains("play") && session["play"].is_string() &&
+        session["play"].get<std::string>() == "Offline") {
+        offline = true;
+    }
 }
 
 bool IsPreferKeyboardMouse() {

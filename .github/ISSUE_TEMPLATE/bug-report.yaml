@@ -46,7 +46,7 @@ body:
       label: Log
       description: |
         Drag the file here right after the problem happens. The game replaces it the next time it starts.
-        Standalone: `user/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
+        Standalone on Windows: paste `%APPDATA%\shadPS4\log` into the File Explorer address bar and take `shad_log.txt` (if there is a `user` folder next to the game, look in `user\log`). Standalone on Linux: `~/.local/share/shadPS4/log/shad_log.txt`. RecompLauncher: `logs/shad_log.log` in the game's data folder.
         Logs can contain your Steam name, SteamID and Windows user name. Replace them before posting if you want them private.
   - type: markdown
     attributes:

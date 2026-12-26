@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <xinput.h>
+#include <mutex>
 #include <string>
 
 namespace Input {
@@ -19,6 +20,8 @@ class PadBridge {
     HANDLE mapping{};
     HANDLE mutex{};
     PadSample* sample{};
+    std::mutex last_mutex;
+    PadSample last{};
 
 public:
     void Start() {
@@ -45,15 +48,19 @@ public:
         }
     }
 
-    bool Read(XINPUT_GAMEPAD& pad) const {
+    bool Read(XINPUT_GAMEPAD& pad) {
         if (!sample) return false;
+        std::scoped_lock guard{last_mutex};
+        // Without the lock in time, the previous reading still counts: letting go of every button
+        // for one frame would be worse.
         const auto lock = WaitForSingleObject(mutex, 1);
-        if (lock != WAIT_OBJECT_0 && lock != WAIT_ABANDONED) return false;
-        const auto state = *sample;
-        ReleaseMutex(mutex);
-        if (!state.tick || state.status != ERROR_SUCCESS || GetTickCount64() - state.tick > 250)
+        if (lock == WAIT_OBJECT_0 || lock == WAIT_ABANDONED) {
+            last = *sample;
+            ReleaseMutex(mutex);
+        }
+        if (!last.tick || last.status != ERROR_SUCCESS || GetTickCount64() - last.tick > 250)
             return false;
-        pad = state.pad;
+        pad = last.pad;
         return true;
     }
 
