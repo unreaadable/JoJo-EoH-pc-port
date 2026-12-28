@@ -15,6 +15,7 @@
 #include "core/loader/dwarf.h"
 #include "core/memory.h"
 #include "core/module.h"
+#include "jojo60/jojo_60fps.h"
 #include "core/tls.h"
 
 namespace Core {
@@ -121,9 +122,10 @@ void Module::LoadModuleToMemory(u32& max_tls_index) {
     const u64 load_base = is_executable   ? ExecutableLoadBase
                           : IsSystemLib() ? SystemModuleLoadBase
                                           : GameModuleLoadBase;
+    const u64 jojo60_size = is_executable ? Jojo60::PatchAreaSize : 0;
     void** out_addr = reinterpret_cast<void**>(&base_virtual_addr);
     s32 result =
-        memory->MapMemory(out_addr, load_base, aligned_base_size + TrampolineSize,
+        memory->MapMemory(out_addr, load_base, aligned_base_size + TrampolineSize + jojo60_size,
                           MemoryProt::NoAccess, MemoryMapFlags::NoFlags, VMAType::Reserved, name);
     ASSERT_MSG(result == ORBIS_OK, "Failed to reserve memory for module {}", name);
     LOG_INFO(Core_Linker, "Loading module {} to {}", name, fmt::ptr(*out_addr));
@@ -137,6 +139,17 @@ void Module::LoadModuleToMemory(u32& max_tls_index) {
                                MemoryMapFlags::Fixed, VMAType::Code, name);
     ASSERT_MSG(result == ORBIS_OK, "Failed to map trampoline area for module {}", name);
     RegisterPatchModule(*out_addr, aligned_base_size, trampoline_addr, TrampolineSize);
+
+    // Memory for the 60 FPS mode's own code, close enough for the game's jumps.
+    VAddr jojo60_area = 0;
+    if (jojo60_size != 0) {
+        jojo60_area = trampoline_vaddr + TrampolineSize;
+        void* jojo60_addr = std::bit_cast<void*>(jojo60_area);
+        result = memory->MapMemory(&jojo60_addr, jojo60_area, jojo60_size,
+                                   MemoryProt::CpuReadWrite | MemoryProt::CpuExec,
+                                   MemoryMapFlags::Fixed, VMAType::Code, name);
+        ASSERT_MSG(result == ORBIS_OK, "Failed to map 60 FPS area for module {}", name);
+    }
 #endif
 
     LOG_INFO(Core_Linker, "======== Load Module to Memory ========");
@@ -375,6 +388,11 @@ void Module::LoadModuleToMemory(u32& max_tls_index) {
             MemoryPatcher::g_eboot_image_size = base_size;
             MemoryPatcher::g_eboot_name = name;
             MemoryPatcher::OnGameLoaded();
+#ifdef ARCH_X86_64
+            if (jojo60_area != 0) {
+                Jojo60::Install(base_virtual_addr, base_size, jojo60_area);
+            }
+#endif
         }
     }
 

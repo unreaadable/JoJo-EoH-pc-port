@@ -24,6 +24,7 @@
 #include "core/libraries/sysmodule/sysmodule.h"
 #include "core/libraries/sysmodule/sysmodule_internal.h"
 #include "core/linker.h"
+#include "jojo60/jojo_60fps.h"
 #include "core/memory.h"
 #include "core/tls.h"
 #include "ipc/ipc.h"
@@ -92,6 +93,9 @@ void Linker::Execute(const std::vector<std::string>& args) {
 
     // Relocate all modules
     RelocateAllImports();
+#ifdef ARCH_X86_64
+    Jojo60::OnRelocated();
+#endif
 
     // libkernel entry is responsible for initializing malloc-related elements of libSceLibcInternal
     // this is done through calling _malloc_init, and sceLibcInternalMemoryMutexEnable.

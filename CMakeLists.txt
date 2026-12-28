@@ -1353,6 +1353,9 @@ add_executable(shadps4
     src/main.cpp
     src/launcher/jojo_launcher.h
     src/launcher/jojo_launcher.cpp
+    src/jojo60/eoh_60fps.c
+    src/jojo60/jojo_60fps.cpp
+    src/jojo60/jojo_60fps.h
     src/emulator.cpp
     src/emulator.h
     src/sdl_window.h

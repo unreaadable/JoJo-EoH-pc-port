@@ -11,6 +11,7 @@
 #include "imgui/renderer/imgui_core.h"
 #include "input/controller.h"
 #include "input/pad_bindings.h"
+#include "jojo60/jojo_60fps.h"
 #include "pad.h"
 #include <SDL3/SDL_timer.h>
 #include "core/libraries/kernel/time.h"
@@ -427,6 +428,8 @@ int ProcessStates(OrbisPadData* pData, const Input::State* states, s32 num) {
         pData[i].connectedCount = state.connected_count ? state.connected_count : 1;
         pData[i].deviceUniqueDataLen = 0;
     }
+
+    Jojo60::OnPadRead(pData, num);
 
     static u32 s_last_game_buttons = 0;
     u32 cur_buttons = std::to_underlying(pData[0].buttons);

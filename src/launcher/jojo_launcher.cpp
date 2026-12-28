@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 JoJo EoH Standalone Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "jojo60/jojo_60fps.h"
 #include "launcher/jojo_launcher.h"
 
 #include <algorithm>
@@ -86,6 +87,11 @@ void ConfigureForRecompLauncher() {
     if (session.is_object() && session.contains("play") && session["play"].is_string() &&
         session["play"].get<std::string>() == "Offline") {
         offline = true;
+    }
+    if (session.is_object() && session.contains("fps") && session["fps"].is_string() &&
+        session["fps"].get<std::string>() == "60") {
+        Jojo60::wanted = true;
+        offline = true; // Online, both players' games have to run at the original 30
     }
 }
 
