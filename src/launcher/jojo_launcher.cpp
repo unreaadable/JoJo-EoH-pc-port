@@ -104,6 +104,7 @@ bool IsPreferKeyboardMouse() {
 // -------------------------------------------------------------
 struct Config {
     bool local_only = false;
+    bool fps60 = false;                          // CUSA04909, offline only
     std::string display_mode = "Windowed";       // "Windowed", "Borderless Windowed", "Exclusive Fullscreen"
     std::string aspect_ratio = "16:9";           // "16:9", "21:9 Ultrawide", "16:10", "4:3"
     std::string render_resolution = "1080p (Native)"; // 720p, 900p, 1080p, 1440p, 4K
@@ -188,6 +189,7 @@ static void LoadConfig(Config& cfg) {
         json j;
         file >> j;
         cfg.local_only = j.value("local_only", false);
+        cfg.fps60 = j.value("fps60", false);
 
         if (j.contains("display")) {
             auto& d = j["display"];
@@ -233,6 +235,7 @@ static void LoadConfig(Config& cfg) {
 static void SaveConfig(const Config& cfg) {
     json j;
     j["local_only"] = cfg.local_only;
+    j["fps60"] = cfg.fps60;
     j["display"]["display_mode"] = cfg.display_mode;
     j["display"]["aspect_ratio"] = cfg.aspect_ratio;
     j["display"]["render_resolution"] = cfg.render_resolution;
@@ -922,7 +925,7 @@ LaunchResult Run(int argc, char* argv[]) {
             game_installed = game_on_command_line || IsGameInstalled(argv[0]);
             refresh_steam = SDL_GetTicks() + 2000;
         }
-        offline = forced_offline || cfg.local_only || !steam_running;
+        offline = forced_offline || cfg.local_only || cfg.fps60 || !steam_running;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (CaptureBinding(event, cfg)) {
@@ -1071,9 +1074,14 @@ LaunchResult Run(int argc, char* argv[]) {
             ImGui::Separator();
             ImGui::Spacing();
 
-            ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "PERFORMANCE & LOW-END HARDWARE OPTIMIZATIONS");
-            ImGui::TextDisabled("Accelerations designed for steady 60 FPS on integrated GPUs and low VRAM systems:");
+            ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.28f, 1.0f), "PERFORMANCE");
             ImGui::Spacing();
+
+            if (ImGui::Checkbox("Play at 60 FPS (CUSA04909, offline only)", &cfg.fps60)) {
+                SaveConfig(cfg);
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("(If fights feel slow, your PC can't hold 60: turn it off)");
 
             if (ImGui::Checkbox("Enable AMD FidelityFX Super Resolution (FSR 1.0 + RCAS)", &cfg.fsr_enabled)) {
                 SaveConfig(cfg);
@@ -1401,6 +1409,7 @@ LaunchResult Run(int argc, char* argv[]) {
             EmulatorSettings.SetFsrEnabled(cfg.fsr_enabled);
             EmulatorSettings.SetRcasEnabled(cfg.rcas_enabled);
             EmulatorSettings.SetPipelineCacheEnabled(cfg.disk_pipeline_cache);
+            Jojo60::wanted = cfg.fps60;
             EmulatorSettings.SetDiscordRPCEnabled(cfg.enable_discord_rpc);
             UpdateOptiScalerIni(cfg);
 
@@ -1428,8 +1437,8 @@ LaunchResult Run(int argc, char* argv[]) {
         ImGui::SetCursorPosX(270.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 7.0f);
         ImGui::SetNextItemWidth(152.0f);
-        int choice = (forced_offline || cfg.local_only) ? 1 : 0;
-        ImGui::BeginDisabled(forced_offline);
+        int choice = (forced_offline || cfg.local_only || cfg.fps60) ? 1 : 0;
+        ImGui::BeginDisabled(forced_offline || cfg.fps60);
         if (ImGui::Combo("##session_mode", &choice, "Auto\0Offline\0")) {
             cfg.local_only = choice == 1;
             offline = cfg.local_only || !steam_running;

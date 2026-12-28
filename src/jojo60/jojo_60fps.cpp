@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "common/elf_info.h"
 #include "common/logging/log.h"
 #include "core/libraries/pad/pad.h"
 #include "jojo60/jojo_60fps.h"
@@ -79,7 +80,9 @@ namespace Jojo60 {
 void Install(VAddr game, u64 game_size, VAddr patch_area) {
     area_next = patch_area;
     area_end = patch_area + PatchAreaSize;
-    active = eoh_60fps_install(reinterpret_cast<unsigned char*>(game), game_size, wanted) != 0;
+    // The changes are made for this version. Others keep running at 30.
+    const bool usable = wanted && Common::ElfInfo::Instance().GameSerial() == "CUSA04909";
+    active = eoh_60fps_install(reinterpret_cast<unsigned char*>(game), game_size, usable) != 0;
     if (wanted) {
         LOG_INFO(Loader, "60 FPS mode: {}", active ? "on" : "not available for this game file");
     }

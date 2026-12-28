@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- Added a 60 FPS option to RecompLauncher for CUSA04909. It is off by default and only plays offline, because online both games have to run at the same speed. In story cutscenes the characters still move at 30. The PC has to hold 60: when it falls below, the game slows down, so go back to 30 if fights feel slow. The work behind it is by screambl00dyg0re, from the Heaven's Requiem port: https://github.com/screambl00dyg0re/eoh-pc-releases
+- Added a 60 FPS option for CUSA04909, in RecompLauncher and in the launcher. It is off by default and only plays offline, because online both games have to run at the same speed. In story cutscenes the characters still move at 30. The PC has to hold 60: when it falls below, the game slows down, so go back to 30 if fights feel slow. The work behind it is by screambl00dyg0re, from the Heaven's Requiem port: https://github.com/screambl00dyg0re/eoh-pc-releases
 
 ## 0.4.8
 

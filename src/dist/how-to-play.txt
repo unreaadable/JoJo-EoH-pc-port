@@ -27,6 +27,11 @@ FINDING THE LOG
   Linux: ~/.local/share/shadPS4/log
   RecompLauncher: the logs folder in the game's data folder.
 
+60 FPS
+  CUSA04909 can run at 60 FPS: turn it on in the launcher under Display & Graphics,
+  or in RecompLauncher under Frame rate. It only plays offline. If fights feel
+  slow, your PC can't hold 60: go back to 30.
+
 GOOD TO KNOW
   The European version (CUSA04909) is recommended for now. CUSA02631 and
   CUSA03027 are accepted for testing, in game_data/ under their own ID.
