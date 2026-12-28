@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a 60 FPS option to RecompLauncher for CUSA04909. It is off by default and only plays offline, because online both games have to run at the same speed. In story cutscenes the characters still move at 30. The work behind it is by screambl00dyg0re, from the Heaven's Requiem port: https://github.com/screambl00dyg0re/eoh-pc-releases
+
 ## 0.4.8
 
 - Fixed sticks and triggers doing nothing on some controllers while the buttons worked. It happened when the usual way of reading the controller failed, mostly with Steam open, because Steam holds the controller for its own layout. The port then read it another way, but only the buttons reached the game.

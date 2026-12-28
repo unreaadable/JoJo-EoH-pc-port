@@ -57,6 +57,17 @@
       "defaults": { "play": "\"Auto\"" }
     },
     {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "group": "Game",
+      "in": "session",
+      "choices": [
+        { "label": "30 FPS (original)", "set": { "fps": "\"30\"" } },
+        { "label": "60 FPS (offline only, CUSA04909)", "set": { "fps": "\"60\"" } }
+      ],
+      "defaults": { "fps": "\"30\"" }
+    },
+    {
       "id": "window",
       "label": "Window mode",
       "group": "Graphics",
